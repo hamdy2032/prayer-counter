@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="عداد الصلاة — مواقيت الصلاة اليومية، عداد التسبيح والأذكار مع وضع التركيز، وسجل متابعة الصلوات الأسبوعي." />
+  <meta name="theme-color" content="#0f766e" />
+  <title>عداد الصلاة | مواقيت الصلاة وعداد التسبيح</title>
+
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/icon-192.svg" />
+
+  <!-- Prevent theme flash before paint -->
+  <script>
+    (function () {
+      try {
+        // Fix initial scroll position
+        if ('scrollRestoration' in history) {
+          history.scrollRestoration = 'manual';
+        }
+        window.scrollTo(0, 0);
+
+        var raw = localStorage.getItem('prayer_counter_v1');
+        var mode = 'system';
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.settings && parsed.settings.theme) {
+            mode = parsed.settings.theme;
+          }
+        }
+        var resolved = mode === 'system'
+          ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : mode;
+        document.documentElement.setAttribute('data-bs-theme', resolved);
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Google Fonts: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap 5.3.3 RTL -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" />
+
+  <!-- Font Awesome 6.5.1 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- App Styles -->
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- Sticky Navbar -->
+  <nav id="navbar" class="navbar navbar-expand-lg sticky-top app-navbar py-2" aria-label="التنقل الرئيسي">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-body m-0" href="#hero">
+        <span class="brand-mark" aria-hidden="true">
+          <i class="fa-solid fa-mosque"></i>
+        </span>
+        <span>عداد الصلاة</span>
+      </a>
+
+      <div class="d-flex align-items-center gap-2 order-lg-3">
+        <button
+          type="button"
+          id="navCityBtn"
+          class="btn nav-city-btn d-none d-sm-inline-flex align-items-center gap-2"
+          data-bs-toggle="modal"
+          data-bs-target="#cityModal"
+          aria-label="اختيار المدينة"
+        >
+          <i class="fa-solid fa-location-dot text-app-primary" aria-hidden="true"></i>
+          <span id="navCityLabel">القاهرة</span>
+        </button>
+
+        <button
+          type="button"
+          id="themeToggleBtn"
+          class="btn btn-outline-secondary touch-target rounded-circle border"
+          aria-label="تبديل المظهر الفاتح والداكن"
+          title="تبديل المظهر"
+        >
+          <i id="themeToggleIcon" class="fa-solid fa-moon" aria-hidden="true"></i>
+        </button>
+
+        <button
+          class="navbar-toggler touch-target border"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#mainNavCollapse"
+          aria-controls="mainNavCollapse"
+          aria-expanded="false"
+          aria-label="إظهار أو إخفاء القائمة"
+        >
+          <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="collapse navbar-collapse order-lg-2" id="mainNavCollapse">
+        <ul class="navbar-nav me-auto ms-lg-3 my-2 my-lg-0 gap-1">
+                    <li class="nav-item">
+            <a class="nav-link" href="#quran"><i class="fa-solid fa-book-quran me-1" aria-hidden="true"></i>المصحف</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#prayers">
+<i class="fa-regular fa-clock me-1" aria-hidden="true"></i>المواقيت</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#counter"><i class="fa-solid fa-fingerprint me-1" aria-hidden="true"></i>العداد</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#history"><i class="fa-solid fa-chart-line me-1" aria-hidden="true"></i>السجل</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#settings"><i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>الإعدادات</a>
+          </li>
+          <li class="nav-item d-sm-none mt-1">
+            <button
+              type="button"
+              class="btn nav-city-btn w-100 d-inline-flex align-items-center justify-content-center gap-2"
+              data-bs-toggle="modal"
+              data-bs-target="#cityModal"
+            >
+              <i class="fa-solid fa-location-dot text-app-primary" aria-hidden="true"></i>
+              <span id="navCityLabelMobile">القاهرة</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Countdown Banner -->
+  <header id="hero" class="hero-section">
+    <div class="container hero-inner text-center">
+      <div class="hero-pill mb-3">
+        <span><i class="fa-regular fa-calendar me-1" aria-hidden="true"></i><span id="heroHijriDate">—</span></span>
+        <span class="opacity-50" aria-hidden="true">•</span>
+        <span id="heroGregorianDate">—</span>
+        <span class="opacity-50" aria-hidden="true">•</span>
+        <button
+          type="button"
+          class="btn btn-link p-0 text-white text-decoration-none fw-semibold d-inline-flex align-items-center gap-1"
+          data-bs-toggle="modal"
+          data-bs-target="#cityModal"
+          aria-label="تغيير المدينة"
+        >
+          <i class="fa-solid fa-location-dot text-warning" aria-hidden="true"></i>
+          <span id="heroCityLabel">القاهرة، مصر</span>
+        </button>
+      </div>
+
+      <p class="hero-next-label mb-1">
+        <i class="fa-regular fa-bell me-1" aria-hidden="true"></i>
+        <span>الصلاة القادمة: </span>
+        <span id="heroNextPrayerName">—</span>
+        <span class="opacity-75 fw-normal"> (<span id="heroNextPrayerTime" class="tabular-nums">—</span>)</span>
+      </p>
+
+      <h1 id="heroCountdown" class="hero-countdown tabular-nums ltr-num" aria-live="off">00:00:00</h1>
+
+      <p class="text-white-50 mb-4 small">
+        <span id="heroSourceBadge" class="badge rounded-pill text-bg-dark bg-opacity-50 fw-normal px-3 py-2 border border-light border-opacity-25 d-inline-flex align-items-center gap-1">
+          <i class="fa-solid fa-compass" aria-hidden="true"></i>جاري تحميل المواقيت...
+        </span>
+      </p>
+
+      <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
+        <a href="#counter" class="btn hero-cta-primary d-inline-flex align-items-center gap-2">
+          <i class="fa-solid fa-play" aria-hidden="true"></i>
+          <span>ابدأ العداد الآن</span>
+        </a>
+        <button
+          type="button"
+          id="heroFocusModeBtn"
+          class="btn hero-cta-secondary d-inline-flex align-items-center gap-2"
+        >
+          <i class="fa-solid fa-expand" aria-hidden="true"></i>
+          <span>وضع التركيز</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Adhkar Task Notification (Hidden by default) -->
+    <div id="adhkarTaskCard" class="container mt-4 d-none">
+      <div class="app-card border-warning p-3 d-flex flex-column flex-sm-row align-items-center justify-content-between gap-3 shadow-sm">
+        <div class="d-flex align-items-center gap-3">
+          <div class="icon-box-gold"><i class="fa-solid fa-hands-praying"></i></div>
+          <div>
+            <h4 class="h6 fw-bold mb-1" id="adhkarTaskTitle">حان وقت أذكار ما بعد الصلاة</h4>
+            <p class="small text-app-muted mb-0" id="adhkarTaskBody">سبحان الله (٣٣)، الحمد لله (٣٣)، الله أكبر (٣٤)</p>
+          </div>
+        </div>
+        <div class="d-flex gap-2 w-100 w-sm-auto">
+          <button id="adhkarDoneBtn" class="btn btn-emerald btn-sm flex-grow-1 px-4">تمت الأذكار</button>
+          <button id="adhkarSnoozeBtn" class="btn btn-outline-secondary btn-sm flex-grow-1">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quran & Tafsir Section -->
+    <section id="quran" class="container my-5 py-2">
+      <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
+        <div>
+          <h2 class="section-heading mb-1">
+            <i class="fa-solid fa-book-quran text-app-primary me-2" aria-hidden="true"></i>المصحف الشريف والتفسير
+          </h2>
+          <p class="text-app-muted mb-0 small">قراءة القرآن الكريم مع تفسير ابن كثير والقرطبي</p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+           <div class="btn-group btn-group-sm">
+             <button id="quranFontDown" class="btn btn-outline-secondary"><i class="fa-solid fa-minus"></i></button>
+             <button id="quranFontUp" class="btn btn-outline-secondary"><i class="fa-solid fa-plus"></i></button>
+           </div>
+        </div>
+      </div>
+
+      <div class="app-card p-0 overflow-hidden">
+        <div class="quran-controls p-3 border-bottom bg-app-surface-subtle d-flex flex-wrap gap-2">
+          <select id="surahSelect" class="form-select w-auto min-w-200"></select>
+          <select id="tafsirSelect" class="form-select w-auto">
+            <option value="ar-tafsir-ibn-kathir">تفسير ابن كثير</option>
+            <option value="ar-tafsir-al-qurtubi">تفسير القرطبي (الجامع)</option>
+          </select>
+        </div>
+        
+        <div id="quranReaderContainer" class="quran-reader-body p-4" style="min-height: 400px; max-height: 70vh; overflow-y: auto;">
+          <div id="quranLoading" class="text-center py-5 d-none">
+            <div class="spinner-border text-app-primary" role="status"></div>
+            <p class="mt-2 text-app-muted">جاري تحميل السورة...</p>
+          </div>
+          <div id="quranVersesList" class="quran-verses-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Prayer Times Grid -->
+    <section id="prayers" class="container my-5 py-2">
+      <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
+        <div>
+          <h2 class="section-heading mb-1">
+            <i class="fa-solid fa-mosque text-app-primary me-2" aria-hidden="true"></i>مواقيت الصلاة اليوم
+          </h2>
+          <p class="text-app-muted mb-0 small" id="prayersMethodSubtitle">الهيئة المصرية العامة للمساحة</p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge badge-emerald rounded-pill px-3 py-2 tabular-nums d-inline-flex align-items-center gap-1">
+            <i class="fa-solid fa-check-double" aria-hidden="true"></i>
+            <span id="prayersHeaderSummary">0 / 5 صلوات</span>
+          </span>
+          <button
+            type="button"
+            id="refreshTimingsBtn"
+            class="btn btn-outline-emerald btn-sm touch-target rounded-circle"
+            aria-label="تحديث مواقيت الصلاة"
+            title="تحديث المواقيت"
+          >
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="prayerCardsGrid" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+    </section>
+
+    <!-- Interactive Tasbih / Dhikr Counter Workspace -->
+    <section id="counter" class="container my-5 py-2">
+      <div class="text-center mb-4">
+        <h2 class="section-heading mb-1">
+          <i class="fa-solid fa-fingerprint text-app-primary me-2" aria-hidden="true"></i>عداد التسبيح والأذكار
+        </h2>
+        <p class="text-app-muted mb-0">اضغط في منتصف الدائرة أو استخدم مفتاح المسافة للتسبيح</p>
+      </div>
+
+      <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+          <div class="app-card counter-card">
+            <!-- Top Workspace Toolbar -->
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <div class="btn-group mode-switch-group flex-grow-1 flex-sm-grow-0" role="group" aria-label="وضع العداد">
+                <button type="button" id="modeSequenceBtn" class="btn btn-emerald d-inline-flex align-items-center justify-content-center gap-2">
+                  <i class="fa-solid fa-list-ol" aria-hidden="true"></i><span>بعد الصلاة</span>
+                </button>
+                <button type="button" id="modeFreeBtn" class="btn btn-outline-emerald d-inline-flex align-items-center justify-content-center gap-2">
+                  <i class="fa-solid fa-infinity" aria-hidden="true"></i><span>تسبيح حر</span>
+                </button>
+              </div>
+
+              <div class="d-flex align-items-center gap-2">
+                <button
+                  type="button"
+                  id="counterSoundToggle"
+                  class="btn btn-outline-secondary touch-target rounded-circle"
+                  aria-label="تبديل صوت التسبيح"
+                  aria-pressed="true"
+                  title="صوت النقر"
+                >
+                  <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  id="counterHapticToggle"
+                  class="btn btn-outline-secondary touch-target rounded-circle"
+                  aria-label="تبديل الاهتزاز"
+                  aria-pressed="true"
+                  title="الاهتزاز"
+                >
+                  <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  id="openFocusModeBtn"
+                  class="btn btn-outline-emerald touch-target rounded-circle"
+                  aria-label="فتح وضع التركيز الكامل"
+                  title="وضع التركيز"
+                >
+                  <i class="fa-solid fa-expand" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Post-Prayer Sequence Steps (33 -> 33 -> 34) -->
+            <div id="sequenceStepsBar" class="sequence-steps mb-3" aria-label="خطوات تسبيح بعد الصلاة"></div>
+
+            <!-- Free Mode Presets -->
+            <div id="presetChipsBar" class="preset-scroll mb-3 d-none" aria-label="أذكار جاهزة"></div>
+
+            <!-- Active Dhikr Label -->
+            <div class="text-center my-2">
+              <div id="activeDhikrText" class="fs-4 fw-bold text-body">سبحان الله</div>
+              <div class="small text-app-muted">
+                الهدف الحالي: <span id="activeTargetLabel" class="fw-bold tabular-nums">33</span>
+                <span id="sequenceTotalWrap" class="ms-2">• إجمالي التسبيح: <span id="sequenceProgressText" class="fw-bold tabular-nums">0 / 100</span></span>
+              </div>
+            </div>
+
+            <!-- Circular Tap Target + SVG Progress Ring -->
+            <div class="counter-ring-wrapper" id="mainCounterRingWrap">
+              <svg class="counter-ring-svg" viewBox="0 0 240 240" aria-hidden="true">
+                <circle class="ring-track" cx="120" cy="120" r="108"></circle>
+                <circle id="mainRingProgress" class="ring-progress" cx="120" cy="120" r="108" stroke-dasharray="678.58" stroke-dashoffset="678.58"></circle>
+              </svg>
+              <button
+                type="button"
+                id="mainTapBtn"
+                class="counter-tap-btn"
+                aria-label="زيادة العداد بواحد"
+              >
+                <span id="mainCountNum" class="counter-count-num tabular-nums">0</span>
+                <span id="mainCountSub" class="small text-app-muted fw-semibold tabular-nums">من 33</span>
+                <span class="badge badge-emerald rounded-pill mt-2 px-3 py-1 d-inline-flex align-items-center gap-1">
+                  <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i><span>اضغط للتسبيح</span>
+                </span>
+              </button>
+            </div>
+
+            <!-- Target Progress Bar -->
+            <div class="mt-3 mb-3">
+              <div class="d-flex justify-content-between align-items-center small mb-1">
+                <span class="text-app-muted fw-semibold">تقدم الهدف</span>
+                <span id="counterPercentLabel" class="fw-bold text-app-primary tabular-nums">0%</span>
+              </div>
+              <div class="progress progress-emerald" role="progressbar" aria-label="نسبة تقدم التسبيح" aria-valuemin="0" aria-valuemax="100" id="counterProgressBarWrap">
+                <div id="counterProgressBar" class="progress-bar" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <!-- Bottom Controls -->
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" id="counterUndoBtn" class="btn btn-outline-secondary touch-target px-3 rounded-3 gap-2" aria-label="إنقاص واحد">
+                  <i class="fa-solid fa-minus" aria-hidden="true"></i><span>تراجع</span>
+                </button>
+                <button type="button" id="counterResetBtn" class="btn btn-outline-danger touch-target px-3 rounded-3 gap-2" aria-label="إعادة ضبط العداد">
+                  <i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>إعادة</span>
+                </button>
+              </div>
+              <div class="small fw-semibold text-app-muted">
+                مجموع اليوم: <span id="todayTasbihInline" class="text-app-primary fw-bold fs-6 tabular-nums">0</span> تسبيحة
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Daily Progress & 7-Day History Split Card -->
+    <section id="history" class="container my-5 py-2">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <div>
+          <h2 class="section-heading mb-1">
+            <i class="fa-solid fa-chart-line text-app-primary me-2" aria-hidden="true"></i>التقدم اليومي والسجل
+          </h2>
+          <p class="text-app-muted mb-0 small">متابعة الصلوات الخمس وأهداف الذكر خلال آخر 7 أيام</p>
+        </div>
+        <span class="streak-badge tabular-nums">
+          <i class="fa-solid fa-fire" aria-hidden="true"></i>
+          <span>سلسلة الالتزام: <span id="streakDaysCount">0</span> يوم</span>
+        </span>
+      </div>
+
+      <div class="app-card p-4">
+        <div class="row g-4 align-items-stretch">
+          <!-- Right Split: Today's Milestones -->
+          <div class="col-12 col-lg-5 d-flex flex-column justify-content-between border-lg-start-custom">
+            <div>
+              <h3 class="h5 fw-bold mb-3">إنجاز اليوم</h3>
+
+              <!-- Obligatory Prayers Progress -->
+              <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="fw-semibold d-inline-flex align-items-center gap-1"><i class="fa-solid fa-mosque text-app-primary" aria-hidden="true"></i>الصلوات المفروضة</span>
+                  <span id="dailyPrayersLabel" class="fw-bold text-app-primary tabular-nums">0 / 5 (0%)</span>
+                </div>
+                <div class="progress progress-emerald mb-2" role="progressbar" aria-label="تقدم الصلوات اليومية" aria-valuemin="0" aria-valuemax="100">
+                  <div id="dailyPrayersBar" class="progress-bar" style="width: 0%;"></div>
+                </div>
+                <div id="todayPrayerPills" class="d-flex flex-wrap gap-1 mt-2">
+                  <!-- Rendered dynamically -->
+                </div>
+              </div>
+
+              <!-- Daily Tasbih Target Progress -->
+              <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="fw-semibold d-inline-flex align-items-center gap-1"><i class="fa-solid fa-bullseye text-app-gold" aria-hidden="true"></i>هدف التسبيح اليومي</span>
+                  <span id="dailyTasbihLabel" class="fw-bold text-app-gold tabular-nums">0 / 100 (0%)</span>
+                </div>
+                <div class="progress progress-emerald progress-gold mb-2" role="progressbar" aria-label="تقدم هدف التسبيح اليومي" aria-valuemin="0" aria-valuemax="100">
+                  <div id="dailyTasbihBar" class="progress-bar" style="width: 0%;"></div>
+                </div>
+                <p id="dailyMotivationText" class="small text-app-muted mb-0">
+                  ابدأ بخطوة صغيرة — كل تسبيحة تُحسب في رصيد يومك.
+                </p>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+              <button type="button" id="exportHistoryBtn" class="btn btn-outline-emerald btn-sm touch-target px-3 flex-grow-1 gap-2">
+                <i class="fa-solid fa-download" aria-hidden="true"></i><span>تصدير JSON</span>
+              </button>
+              <button type="button" id="clearHistoryBtn" class="btn btn-outline-danger btn-sm touch-target px-3 gap-2">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>مسح السجل</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Left Split: 7-Day Rolling Log -->
+          <div class="col-12 col-lg-7">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <h3 class="h5 fw-bold mb-0">سجل آخر 7 أيام</h3>
+              <span class="small text-app-muted">ف • ظ • ع • م • ش</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table history-table align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>اليوم</th>
+                    <th class="text-center">الصلوات</th>
+                    <th class="text-center">الإنجاز</th>
+                    <th class="text-start">التسبيح</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                  <!-- Rendered dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings & Location Band -->
+    <section id="settings" class="bg-body-tertiary border-top py-5 mt-5">
+      <div class="container">
+        <div class="mb-4">
+          <h2 class="section-heading mb-1">
+            <i class="fa-solid fa-sliders text-app-primary me-2" aria-hidden="true"></i>الإعدادات والموقع
+          </h2>
+          <p class="text-app-muted mb-0 small">تخصيص المدينة وطريقة الحساب والتنبيهات والمظهر</p>
+        </div>
+
+        <div class="row g-4">
+          <!-- Location & Calculation Card -->
+          <div class="col-12 col-lg-6">
+            <div class="app-card p-4 h-100">
+              <h3 class="h5 fw-bold mb-3">
+                <i class="fa-solid fa-location-crosshairs text-app-primary me-2" aria-hidden="true"></i>الموقع وطريقة الحساب
+              </h3>
+
+              <div class="mb-3">
+                <label for="citySelect" class="form-label fw-semibold">المدينة</label>
+                <div class="d-flex gap-2 flex-wrap flex-sm-nowrap">
+                  <select id="citySelect" class="form-select form-select-lg"></select>
+                  <button type="button" id="gpsDetectBtn" class="btn btn-emerald flex-shrink-0 px-3 d-inline-flex align-items-center justify-content-center gap-2">
+                    <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span>تحديد موقعي تلقائياً</span>
+                  </button>
+                </div>
+                <div id="gpsStatusText" class="form-text text-app-muted mt-1">الموقع الحالي: القاهرة، مصر</div>
+              </div>
+
+              <div class="mb-3">
+                <label for="methodSelect" class="form-label fw-semibold">طريقة حساب المواقيت</label>
+                <select id="methodSelect" class="form-select"></select>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-12 col-sm-6">
+                  <label for="schoolSelect" class="form-label fw-semibold">المذهب الفقهي للعصر</label>
+                  <select id="schoolSelect" class="form-select">
+                    <option value="0">الشافعي / الجمهور</option>
+                    <option value="1">الحنفي</option>
+                  </select>
+                </div>
+                <div class="col-12 col-sm-6">
+                  <label for="hijriOffsetSelect" class="form-label fw-semibold">تعديل التاريخ الهجري</label>
+                  <select id="hijriOffsetSelect" class="form-select">
+                    <option value="-2">-2 يوم</option>
+                    <option value="-1">-1 يوم</option>
+                    <option value="0" selected>تلقائي (0)</option>
+                    <option value="1">+1 يوم</option>
+                    <option value="2">+2 يوم</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Audio & Adhan Settings Card -->
+          <div class="col-12 col-lg-6">
+            <div class="app-card p-4 h-100">
+              <h3 class="h5 fw-bold mb-3">
+                <i class="fa-solid fa-volume-high text-app-primary me-2" aria-hidden="true"></i>إعدادات الأذان والتنبيهات
+              </h3>
+
+              <div class="mb-4 pb-3 border-bottom">
+                <label class="form-label fw-bold">وضع التنبيه العام</label>
+                <div class="d-flex flex-wrap gap-2">
+                  <input type="radio" class="btn-check" name="globalAudioMode" id="audioModeFull" value="full">
+                  <label class="btn btn-outline-emerald flex-grow-1" for="audioModeFull">أذان كامل</label>
+                  
+                  <input type="radio" class="btn-check" name="globalAudioMode" id="audioModeShort" value="short">
+                  <label class="btn btn-outline-emerald flex-grow-1" for="audioModeShort">تكبيرة قصيرة</label>
+                  
+                  <input type="radio" class="btn-check" name="globalAudioMode" id="audioModeMute" value="mute">
+                  <label class="btn btn-outline-emerald flex-grow-1" for="audioModeMute">صامت</label>
+                </div>
+                <div class="form-text mt-2">يمكنك اختبار الصوت بالضغط على: <button id="testAudioBtn" class="btn btn-link p-0 text-decoration-none small fw-bold">تفعيل/اختبار الصوت</button></div>
+              </div>
+
+              <div class="mb-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <label class="form-label fw-bold mb-0">تخصيص لكل صلاة</label>
+                  <div class="form-check form-switch small">
+                    <input class="form-check-input" type="checkbox" id="fridayMuteSwitch">
+                    <label class="form-check-label" for="fridayMuteSwitch">كتم الظهر يوم الجمعة</label>
+                  </div>
+                </div>
+                <div id="perPrayerAudioControls" class="d-grid gap-2">
+                  <!-- Dynamic content -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Display, Audio & Notifications Card -->
+          <div class="col-12 col-lg-6">
+            <div class="app-card p-4 h-100">
+              <h3 class="h5 fw-bold mb-3">
+                <i class="fa-solid fa-bell text-app-primary me-2" aria-hidden="true"></i>العرض والتنبيهات
+              </h3>
+
+              <div class="row g-3 mb-3">
+                <div class="col-12 col-sm-4">
+                  <label for="themeSelect" class="form-label fw-semibold">المظهر</label>
+                  <select id="themeSelect" class="form-select">
+                    <option value="system">تلقائي (النظام)</option>
+                    <option value="light">فاتح</option>
+                    <option value="dark">داكن</option>
+                  </select>
+                </div>
+                <div class="col-12 col-sm-4">
+                  <label for="timeFormatSelect" class="form-label fw-semibold">نظام الوقت</label>
+                  <select id="timeFormatSelect" class="form-select">
+                    <option value="12">12 ساعة (ص / م)</option>
+                    <option value="24">24 ساعة</option>
+                  </select>
+                </div>
+                <div class="col-12 col-sm-4">
+                  <label for="dailyGoalInput" class="form-label fw-semibold">هدف التسبيح</label>
+                  <input type="number" id="dailyGoalInput" class="form-control tabular-nums" min="10" max="10000" step="10" value="100" />
+                </div>
+              </div>
+
+              <div class="settings-switch-row">
+                <div>
+                  <label class="form-check-label fw-semibold d-block" for="settingSoundSwitch">صوت النقر والتنبيه</label>
+                  <span class="small text-app-muted">نغمة هادئة مولدة محلياً بدون ملفات إضافية</span>
+                </div>
+                <div class="form-check form-switch m-0">
+                  <input class="form-check-input" type="checkbox" role="switch" id="settingSoundSwitch" checked />
+                </div>
+              </div>
+
+              <div class="settings-switch-row">
+                <div>
+                  <label class="form-check-label fw-semibold d-block" for="settingHapticSwitch">الاهتزاز (Haptics)</label>
+                  <span class="small text-app-muted">نبضة خفيفة عند كل تسبيحة على الهواتف الداعمة</span>
+                </div>
+                <div class="form-check form-switch m-0">
+                  <input class="form-check-input" type="checkbox" role="switch" id="settingHapticSwitch" checked />
+                </div>
+              </div>
+
+              <div class="settings-switch-row">
+                <div>
+                  <label class="form-check-label fw-semibold d-block" for="settingNotifySwitch">تنبيهات مواقيت الصلاة</label>
+                  <span class="small text-app-muted" id="notifyPermissionStatus">إشعار المتصفح عند دخول الوقت</span>
+                </div>
+                <div class="form-check form-switch m-0">
+                  <input class="form-check-input" type="checkbox" role="switch" id="settingNotifySwitch" />
+                </div>
+              </div>
+
+              <div class="mt-3">
+                <label for="notifyLeadSelect" class="form-label fw-semibold small">توقيت التذكير قبل الصلاة</label>
+                <select id="notifyLeadSelect" class="form-select form-select-sm">
+                  <option value="0">عند دخول وقت الصلاة فقط</option>
+                  <option value="5">قبل 5 دقائق + عند الأذان</option>
+                  <option value="10" selected>قبل 10 دقائق + عند الأذان</option>
+                  <option value="15">قبل 15 دقيقة + عند الأذان</option>
+                  <option value="30">قبل 30 دقيقة + عند الأذان</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="border-top py-4 bg-app-surface">
+    <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2 small text-app-muted">
+      <div class="d-flex align-items-center gap-2">
+        <i class="fa-solid fa-mosque text-app-primary" aria-hidden="true"></i>
+        <span class="fw-bold text-body">عداد الصلاة</span>
+        <span>— تطبيق ويب هادئ لمواقيت الصلاة وذكر الله</span>
+      </div>
+      <div>
+        <span id="footerMethodLabel">الهيئة المصرية العامة للمساحة</span>
+        <span class="mx-1">•</span>
+        <span>يعمل دون إنترنت (PWA)</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Fullscreen Focus Mode Modal -->
+  <div class="modal fade" id="focusModeModal" tabindex="-1" aria-labelledby="focusModeLabel" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen">
+      <div class="modal-content focus-modal-content">
+        <div class="modal-header border-0 px-3 px-sm-4">
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge badge-emerald rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1">
+              <i class="fa-solid fa-moon" aria-hidden="true"></i><span>وضع التركيز</span>
+            </span>
+            <h2 class="modal-title fs-6 fw-bold mb-0 visually-hidden" id="focusModeLabel">وضع التركيز للتسبيح</h2>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" id="focusSoundToggle" class="btn btn-outline-secondary touch-target rounded-circle" aria-label="تبديل الصوت">
+              <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+            </button>
+            <button type="button" id="focusHapticToggle" class="btn btn-outline-secondary touch-target rounded-circle" aria-label="تبديل الاهتزاز">
+              <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+            </button>
+            <button type="button" id="focusResetBtn" class="btn btn-outline-danger touch-target rounded-circle" aria-label="إعادة ضبط العداد">
+              <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="btn btn-outline-secondary touch-target rounded-circle" data-bs-dismiss="modal" aria-label="إغلاق وضع التركيز">
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+        <div class="modal-body d-flex flex-column align-items-center justify-content-center text-center px-3">
+          <div id="focusSequenceBadge" class="small text-app-gold fw-bold mb-2 d-none"></div>
+          <div id="focusDhikrText" class="display-6 fw-bold mb-4">سبحان الله</div>
+
+          <div class="counter-ring-wrapper is-focus">
+            <svg class="counter-ring-svg" viewBox="0 0 240 240" aria-hidden="true">
+              <circle class="ring-track" cx="120" cy="120" r="108"></circle>
+              <circle id="focusRingProgress" class="ring-progress" cx="120" cy="120" r="108" stroke-dasharray="678.58" stroke-dashoffset="678.58"></circle>
+            </svg>
+            <button type="button" id="focusTapBtn" class="counter-tap-btn" aria-label="زيادة العداد بواحد">
+              <span id="focusCountNum" class="counter-count-num tabular-nums">0</span>
+              <span id="focusCountSub" class="text-app-muted fw-semibold tabular-nums">من 33</span>
+            </button>
+          </div>
+
+          <p class="text-app-muted small mt-4 mb-0">
+            مجموع اليوم: <span id="focusTodayTotal" class="fw-bold text-app-primary tabular-nums">0</span> تسبيحة
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Dhikr Modal -->
+  <div class="modal fade" id="customDhikrModal" tabindex="-1" aria-labelledby="customDhikrLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form id="customDhikrForm" class="modal-content app-card border-0">
+        <div class="modal-header border-bottom">
+          <h3 class="modal-title h5 fw-bold" id="customDhikrLabel">إضافة ذكر أو هدف مخصص</h3>
+          <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="customDhikrInput" class="form-label fw-semibold">نص الذكر</label>
+            <input type="text" id="customDhikrInput" class="form-control" maxlength="80" placeholder="مثال: سبحان الله وبحمده" required />
+          </div>
+          <div class="mb-1">
+            <label for="customTargetInput" class="form-label fw-semibold">العدد المستهدف</label>
+            <input type="number" id="customTargetInput" class="form-control tabular-nums" min="1" max="10000" value="100" required />
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-outline-secondary touch-target px-3" data-bs-dismiss="modal">إلغاء</button>
+          <button type="submit" class="btn btn-emerald px-4">حفظ واستخدام</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick City Picker Modal -->
+  <div class="modal fade" id="cityModal" tabindex="-1" aria-labelledby="cityModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content app-card border-0">
+        <div class="modal-header border-bottom">
+          <h3 class="modal-title h5 fw-bold" id="cityModalLabel">
+            <i class="fa-solid fa-location-dot text-app-primary me-2" aria-hidden="true"></i>اختيار المدينة
+          </h3>
+          <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+        </div>
+        <div class="modal-body">
+          <button type="button" id="modalGpsBtn" class="btn btn-emerald w-100 mb-3 d-inline-flex align-items-center justify-content-center gap-2">
+            <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span>تحديد موقعي تلقائياً (GPS)</span>
+          </button>
+          <div class="mb-3">
+            <input type="search" id="citySearchInput" class="form-control" placeholder="ابحث عن مدينة أو دولة..." aria-label="بحث عن مدينة" />
+          </div>
+          <div id="cityModalList" class="d-grid gap-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container position-fixed bottom-0 start-0 p-3" id="toastContainer" style="z-index: 1090;"></div>
+
+  <!-- Bootstrap 5.3.3 Bundle JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- App ES Module -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,862 @@
+/* ==========================================================
+   عداد الصلاة — Spiritual RTL Design System (Light & Dark)
+   ========================================================== */
+
+:root,
+[data-bs-theme="light"] {
+  --app-bg: #f8fafc;
+  --app-surface: #ffffff;
+  --app-surface-subtle: #f1f5f9;
+  --app-border: #e2e8f0;
+  --app-primary: #0f766e;
+  --app-primary-hover: #0d625b;
+  --app-primary-rgb: 15, 118, 110;
+  --app-primary-soft: rgba(15, 118, 110, 0.1);
+  --app-gold: #d97706;
+  --app-gold-rgb: 217, 119, 6;
+  --app-gold-soft: rgba(217, 119, 6, 0.12);
+  --app-text: #0f172a;
+  --app-muted: #475569;
+  --app-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.12);
+  --app-shadow-lg: 0 18px 42px -18px rgba(15, 23, 42, 0.18);
+  --bs-body-bg: var(--app-bg);
+  --bs-body-color: var(--app-text);
+  --bs-secondary-bg: #eef2f6;
+  --bs-tertiary-bg: #f1f5f9;
+  --bs-border-color: var(--app-border);
+  --bs-primary: var(--app-primary);
+  --bs-primary-rgb: var(--app-primary-rgb);
+  --bs-link-color: var(--app-primary);
+}
+
+[data-bs-theme="dark"] {
+  --app-bg: #0b1120;
+  --app-surface: #1e293b;
+  --app-surface-subtle: #162033;
+  --app-border: #334155;
+  --app-primary: #14b8a6;
+  --app-primary-hover: #2dd4bf;
+  --app-primary-rgb: 20, 184, 166;
+  --app-primary-soft: rgba(20, 184, 166, 0.14);
+  --app-gold: #f59e0b;
+  --app-gold-rgb: 245, 158, 11;
+  --app-gold-soft: rgba(245, 158, 11, 0.16);
+  --app-text: #f1f5f9;
+  --app-muted: #94a3b8;
+  --app-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.45);
+  --app-shadow-lg: 0 22px 48px -20px rgba(0, 0, 0, 0.6);
+  --bs-body-bg: var(--app-bg);
+  --bs-body-color: var(--app-text);
+  --bs-secondary-bg: #162033;
+  --bs-tertiary-bg: #111827;
+  --bs-border-color: var(--app-border);
+  --bs-primary: var(--app-primary);
+  --bs-primary-rgb: var(--app-primary-rgb);
+  --bs-link-color: var(--app-primary);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+}
+
+body {
+  font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background-color: var(--app-bg);
+  color: var(--app-text);
+  font-size: 0.98rem;
+  line-height: 1.65;
+  overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.ltr-num {
+  direction: ltr;
+  unicode-bidi: embed;
+  display: inline-block;
+}
+
+.text-app-muted {
+  color: var(--app-muted) !important;
+}
+
+.text-app-primary {
+  color: var(--app-primary) !important;
+}
+
+.text-app-gold {
+  color: var(--app-gold) !important;
+}
+
+.bg-app-surface {
+  background-color: var(--app-surface) !important;
+}
+
+.section-heading {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.touch-target {
+  min-width: 48px;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Primary & Secondary Button overrides */
+.btn-emerald {
+  background-color: var(--app-primary);
+  border-color: var(--app-primary);
+  color: #ffffff;
+  font-weight: 700;
+  min-height: 48px;
+  transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-bs-theme="dark"] .btn-emerald {
+  color: #062825;
+}
+
+.btn-emerald:hover,
+.btn-emerald:focus-visible {
+  background-color: var(--app-primary-hover);
+  border-color: var(--app-primary-hover);
+  color: #ffffff;
+  box-shadow: 0 8px 20px -8px rgba(var(--app-primary-rgb), 0.55);
+}
+
+[data-bs-theme="dark"] .btn-emerald:hover,
+[data-bs-theme="dark"] .btn-emerald:focus-visible {
+  color: #041d1b;
+}
+
+.btn-emerald:active {
+  transform: translateY(1px);
+}
+
+.btn-outline-emerald {
+  color: var(--app-primary);
+  border-color: rgba(var(--app-primary-rgb), 0.45);
+  background-color: transparent;
+  font-weight: 600;
+  min-height: 48px;
+}
+
+.btn-outline-emerald:hover,
+.btn-outline-emerald:focus-visible {
+  background-color: var(--app-primary-soft);
+  border-color: var(--app-primary);
+  color: var(--app-primary);
+}
+
+/* ==========================================================
+   Sticky Navbar
+   ========================================================== */
+.app-navbar {
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--app-border);
+  overflow: visible;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+[data-bs-theme="dark"] .app-navbar {
+  background-color: rgba(11, 17, 32, 0.86);
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0f766e, #064e3b);
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px -4px rgba(15, 118, 110, 0.55);
+}
+
+.nav-link {
+  font-weight: 600;
+  color: var(--app-muted);
+  border-radius: 10px;
+  padding: 0.5rem 0.9rem !important;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.nav-link:hover,
+.nav-link:focus-visible,
+.nav-link.active {
+  color: var(--app-primary) !important;
+  background-color: var(--app-primary-soft);
+}
+
+.nav-city-btn {
+  min-height: 44px;
+  border: 1px solid var(--app-border);
+  background-color: var(--app-surface);
+  color: var(--app-text);
+  font-weight: 600;
+  font-size: 0.9rem;
+  border-radius: 999px;
+  padding: 0.4rem 0.95rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.nav-city-btn:hover {
+  border-color: var(--app-primary);
+  color: var(--app-primary);
+}
+
+/* ==========================================================
+   Hero Countdown Banner (Geometric SVG Pattern, no fixed bg)
+   ========================================================== */
+.hero-section {
+  position: relative;
+  min-height: 62vh;
+  max-height: 760px;
+  display: flex;
+  align-items: center;
+  padding: 3.5rem 0 4rem;
+  color: #f8fafc;
+  background-color: #064e3b;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.065' stroke-width='1.1'%3E%3Cpath d='M48 4 L60 36 L92 48 L60 60 L48 92 L36 60 L4 48 L36 36 Z'/%3E%3Crect x='24' y='24' width='48' height='48' transform='rotate(45 48 48)'/%3E%3Ccircle cx='48' cy='48' r='10'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 20% 25%, rgba(20, 184, 166, 0.36), transparent 52%),
+    radial-gradient(circle at 82% 78%, rgba(245, 158, 11, 0.18), transparent 46%),
+    linear-gradient(135deg, #064e3b 0%, #0f766e 48%, #0f172a 100%);
+  background-size: 96px 96px, auto, auto, auto;
+  overflow: hidden;
+}
+
+.hero-section::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 72px;
+  background: linear-gradient(to top, rgba(11, 17, 32, 0.25), transparent);
+  pointer-events: none;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 0.48rem 1.05rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 0.92rem;
+  color: #f8fafc;
+}
+
+.hero-next-label {
+  color: #fcd34d;
+  font-weight: 700;
+  font-size: 1.08rem;
+  letter-spacing: 0.01em;
+}
+
+.hero-countdown {
+  font-size: clamp(3.1rem, 9vw, 4.7rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+  text-shadow: 0 8px 30px rgba(0, 0, 0, 0.28);
+  margin: 0.4rem 0 0.7rem;
+}
+
+.hero-cta-primary {
+  background-color: #f59e0b;
+  border-color: #f59e0b;
+  color: #0f172a;
+  font-weight: 800;
+  min-height: 52px;
+  padding: 0.7rem 1.9rem;
+  border-radius: 999px;
+  box-shadow: 0 12px 26px -10px rgba(245, 158, 11, 0.65);
+  transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hero-cta-primary:hover,
+.hero-cta-primary:focus-visible {
+  background-color: #fbbf24;
+  border-color: #fbbf24;
+  color: #0f172a;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 30px -10px rgba(245, 158, 11, 0.75);
+}
+
+.hero-cta-secondary {
+  min-height: 52px;
+  padding: 0.7rem 1.25rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+}
+
+.hero-cta-secondary:hover,
+.hero-cta-secondary:focus-visible {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #ffffff;
+}
+
+/* ==========================================================
+   App Cards & Prayer Times Grid
+   ========================================================== */
+.app-card {
+  background-color: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 1.15rem;
+  box-shadow: var(--app-shadow);
+  transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.prayer-card {
+  position: relative;
+  overflow: hidden;
+  padding: 1.35rem;
+}
+
+.prayer-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--app-primary-rgb), 0.4);
+}
+
+.prayer-card .prayer-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--app-primary-soft);
+  color: var(--app-primary);
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.prayer-card.is-sunrise .prayer-icon-box {
+  background-color: var(--app-gold-soft);
+  color: var(--app-gold);
+}
+
+.prayer-card .prayer-time {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.prayer-card.is-next {
+  border-color: var(--app-primary);
+  box-shadow: inset 0 0 0 1px var(--app-primary), var(--app-shadow);
+  background: linear-gradient(180deg, rgba(var(--app-primary-rgb), 0.06) 0%, var(--app-surface) 100%);
+  animation: softGlow 2.8s ease-in-out infinite;
+}
+
+.prayer-card.is-completed {
+  border-color: rgba(var(--app-primary-rgb), 0.5);
+  background-color: var(--app-surface);
+}
+
+.prayer-card.is-completed .prayer-icon-box {
+  background-color: var(--app-primary);
+  color: #ffffff;
+}
+
+[data-bs-theme="dark"] .prayer-card.is-completed .prayer-icon-box {
+  color: #062825;
+}
+
+.badge-gold {
+  background-color: var(--app-gold-soft);
+  color: var(--app-gold);
+  border: 1px solid rgba(var(--app-gold-rgb), 0.3);
+  font-weight: 700;
+}
+
+.badge-emerald {
+  background-color: var(--app-primary-soft);
+  color: var(--app-primary);
+  border: 1px solid rgba(var(--app-primary-rgb), 0.28);
+  font-weight: 700;
+}
+
+.prayer-toggle-btn {
+  min-height: 48px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 0.94rem;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.1s ease;
+}
+
+.prayer-toggle-btn.is-done {
+  background-color: var(--app-primary);
+  border-color: var(--app-primary);
+  color: #ffffff;
+}
+
+[data-bs-theme="dark"] .prayer-toggle-btn.is-done {
+  color: #062825;
+}
+
+@keyframes softGlow {
+  0%, 100% {
+    box-shadow: inset 0 0 0 1px var(--app-primary), 0 0 0 0 rgba(var(--app-primary-rgb), 0.22), var(--app-shadow);
+  }
+  50% {
+    box-shadow: inset 0 0 0 1px var(--app-primary), 0 0 0 7px rgba(var(--app-primary-rgb), 0), 0 12px 30px -10px rgba(var(--app-primary-rgb), 0.35);
+  }
+}
+
+/* ==========================================================
+   Interactive Counter Workspace
+   ========================================================== */
+.counter-card {
+  padding: 1.75rem;
+  box-shadow: var(--app-shadow-lg);
+}
+
+@media (max-width: 575.98px) {
+  .counter-card {
+    padding: 1.25rem;
+  }
+}
+
+.mode-switch-group .btn {
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  padding-inline: 1rem;
+}
+
+.preset-scroll {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.preset-chip {
+  border: 1px solid var(--app-border);
+  background-color: var(--app-surface-subtle);
+  color: var(--app-text);
+  border-radius: 999px;
+  padding: 0.48rem 0.95rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  min-height: 42px;
+  transition: all 0.18s ease;
+}
+
+.preset-chip:hover {
+  border-color: var(--app-primary);
+  color: var(--app-primary);
+}
+
+.preset-chip.active {
+  background-color: var(--app-primary);
+  border-color: var(--app-primary);
+  color: #ffffff;
+}
+
+[data-bs-theme="dark"] .preset-chip.active {
+  color: #062825;
+}
+
+.sequence-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.sequence-step {
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  border: 1px solid var(--app-border);
+  color: var(--app-muted);
+  background-color: var(--app-surface-subtle);
+  transition: all 0.2s ease;
+}
+
+.sequence-step.is-active {
+  background-color: var(--app-gold-soft);
+  border-color: var(--app-gold);
+  color: var(--app-gold);
+}
+
+.sequence-step.is-done {
+  background-color: var(--app-primary-soft);
+  border-color: rgba(var(--app-primary-rgb), 0.45);
+  color: var(--app-primary);
+}
+
+.counter-ring-wrapper {
+  position: relative;
+  width: 248px;
+  height: 248px;
+  margin: 0.5rem auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.counter-ring-wrapper.is-focus {
+  width: min(74vw, 310px);
+  height: min(74vw, 310px);
+}
+
+.counter-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.ring-track {
+  fill: none;
+  stroke: var(--app-border);
+  stroke-width: 10;
+}
+
+.ring-progress {
+  fill: none;
+  stroke: var(--app-primary);
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.22s ease, stroke 0.25s ease;
+}
+
+.ring-progress.is-complete {
+  stroke: var(--app-gold);
+}
+
+.counter-tap-btn {
+  position: relative;
+  width: calc(100% - 34px);
+  height: calc(100% - 34px);
+  border-radius: 50%;
+  border: 1px solid var(--app-border);
+  background: radial-gradient(circle at 30% 25%, rgba(var(--app-primary-rgb), 0.14), var(--app-surface) 72%);
+  color: var(--app-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  box-shadow: 0 14px 32px -16px rgba(var(--app-primary-rgb), 0.42);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overflow: hidden;
+  transition: transform 0.1s ease, box-shadow 0.18s ease, border-color 0.2s ease;
+}
+
+.counter-tap-btn:hover {
+  border-color: rgba(var(--app-primary-rgb), 0.6);
+  box-shadow: 0 18px 38px -16px rgba(var(--app-primary-rgb), 0.52);
+}
+
+.counter-tap-btn:active,
+.counter-tap-btn.is-pressed {
+  transform: scale(0.955);
+  box-shadow: 0 6px 18px -10px rgba(var(--app-primary-rgb), 0.45);
+}
+
+.counter-tap-btn:focus-visible {
+  outline: 3px solid rgba(var(--app-primary-rgb), 0.55);
+  outline-offset: 4px;
+}
+
+.counter-count-num {
+  font-size: clamp(3rem, 8vw, 4rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--app-primary);
+}
+
+.counter-ring-wrapper.is-focus .counter-count-num {
+  font-size: clamp(3.8rem, 12vw, 5.2rem);
+}
+
+.counter-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(var(--app-primary-rgb), 0.25);
+  transform: scale(0);
+  animation: tapRipple 0.5s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes tapRipple {
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+.progress-emerald {
+  height: 12px;
+  border-radius: 999px;
+  background-color: var(--app-surface-subtle);
+  overflow: hidden;
+}
+
+.progress-emerald .progress-bar {
+  background: linear-gradient(90deg, var(--app-primary), #14b8a6);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.progress-gold .progress-bar {
+  background: linear-gradient(90deg, var(--app-gold), #fbbf24);
+}
+
+/* Focus Mode Modal */
+.focus-modal-content {
+  background-color: var(--app-bg);
+  background-image: radial-gradient(circle at 50% 15%, rgba(var(--app-primary-rgb), 0.12), transparent 60%);
+  border: none;
+}
+
+/* ==========================================================
+   Daily Progress & 7-Day History Log
+   ========================================================== */
+.mini-prayer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background-color: var(--app-surface-subtle);
+  color: var(--app-muted);
+  border: 1px solid var(--app-border);
+}
+
+.mini-prayer-pill.is-done {
+  background-color: var(--app-primary-soft);
+  color: var(--app-primary);
+  border-color: rgba(var(--app-primary-rgb), 0.35);
+}
+
+.history-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: var(--app-border);
+  display: inline-block;
+  transition: background-color 0.2s ease;
+}
+
+.history-dot.is-done {
+  background-color: var(--app-primary);
+}
+
+.history-table th {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--app-muted);
+  border-bottom-color: var(--app-border);
+}
+
+.history-table td {
+  vertical-align: middle;
+  border-bottom-color: var(--app-border);
+  font-size: 0.9rem;
+}
+
+.history-row-today {
+  background-color: rgba(var(--app-primary-rgb), 0.05);
+}
+
+.streak-badge {
+  background-color: var(--app-gold-soft);
+  color: var(--app-gold);
+  border: 1px solid rgba(var(--app-gold-rgb), 0.32);
+  border-radius: 999px;
+  padding: 0.45rem 0.95rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+/* ==========================================================
+   Settings & Form Controls
+   ========================================================== */
+.form-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--app-primary);
+  box-shadow: 0 0 0 0.2rem rgba(var(--app-primary-rgb), 0.2);
+}
+
+.form-check-input:checked {
+  background-color: var(--app-primary);
+  border-color: var(--app-primary);
+}
+
+.form-check-input:focus {
+  border-color: var(--app-primary);
+  box-shadow: 0 0 0 0.2rem rgba(var(--app-primary-rgb), 0.2);
+}
+
+.settings-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px dashed var(--app-border);
+}
+
+.settings-switch-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+/* City Picker List */
+.city-picker-item {
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--app-text);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.city-picker-item:hover {
+  background-color: var(--app-primary-soft);
+  border-color: rgba(var(--app-primary-rgb), 0.25);
+}
+
+.city-picker-item.active {
+  background-color: var(--app-primary);
+  color: #ffffff;
+}
+
+[data-bs-theme="dark"] .city-picker-item.active {
+  color: #062825;
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .prayer-card.is-next {
+    animation: none;
+  }
+  .counter-ripple {
+    animation: none;
+    display: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.quran-reader-body {
+  font-family: 'Amiri', serif;
+}
+
+.quran-text {
+  font-weight: 600;
+  color: var(--app-text);
+  word-spacing: 2px;
+}
+
+.ayah-number {
+  color: var(--app-primary);
+  font-family: 'Cairo', sans-serif;
+  font-weight: 700;
+}
+
+.icon-box-gold {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background-color: var(--app-gold-soft);
+  color: var(--app-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.quran-ayah-item:last-child {
+  border-bottom: none !important;
+}
+
+/* Scrollbar styling for quran reader */
+.quran-reader-body::-webkit-scrollbar {
+  width: 6px;
+}
+.quran-reader-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.quran-reader-body::-webkit-scrollbar-thumb {
+  background: var(--app-border);
+  border-radius: 10px;
+}
+
+/* Responsive Tweaks */
+@media (min-width: 992px) {
+  .border-lg-start-custom {
+    border-inline-end: 1px solid var(--app-border);
+    padding-inline-end: 1.5rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .hero-section {
+    min-height: 58vh;
+    padding: 2.5rem 0 3rem;
+  }
+  .section-heading {
+    font-size: 1.45rem;
+  }
+  .counter-ring-wrapper {
+    width: 224px;
+    height: 224px;
+  }
+}
