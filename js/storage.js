@@ -239,6 +239,16 @@ export function resetDailyPrayers(dateKey) {
   persist();
 }
 
+
+
+
+
+
+
+
+
+
+
 /**
  * Returns the currently active location as a normalised object
  * { id?, nameAr, countryAr, lat, lng, timezone }.
