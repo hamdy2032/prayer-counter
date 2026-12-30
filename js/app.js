@@ -33,6 +33,15 @@ import {
   requestNotificationPermission
 } from './notifications.js';
 import { testAudioUnlock } from './audio-haptics.js';
+import {
+  getDailyAyah,
+  getWeeklyAyah,
+  fetchSurahList,
+  saveReflectionNote,
+  getReflectionNote,
+  SURAH_JUZ_MAP,
+  SURAH_LIST_FALLBACK
+} from './quran.js';
 
 const dom = {
   themeToggleBtn: document.getElementById('themeToggleBtn'),
@@ -74,7 +83,7 @@ const dom = {
   settingNotifySwitch: document.getElementById('settingNotifySwitch'),
   notifyLeadSelect: document.getElementById('notifyLeadSelect'),
   notifyPermissionStatus: document.getElementById('notifyPermissionStatus'),
-  
+
   // Adhan & Audio Settings
   globalAudioModeRadios: document.getElementsByName('globalAudioMode'),
   testAudioBtn: document.getElementById('testAudioBtn'),
@@ -87,20 +96,46 @@ const dom = {
   adhkarDoneBtn: document.getElementById('adhkarDoneBtn'),
   adhkarSnoozeBtn: document.getElementById('adhkarSnoozeBtn'),
 
-  // Quran
-  surahSelect: document.getElementById('surahSelect'),
-  tafsirSelect: document.getElementById('tafsirSelect'),
-  quranVersesList: document.getElementById('quranVersesList'),
-  quranLoading: document.getElementById('quranLoading'),
-  quranFontUp: document.getElementById('quranFontUp'),
-  quranFontDown: document.getElementById('quranFontDown'),
+  // Ayah section
+  ayahDayText: document.getElementById('ayahDayText'),
+  ayahDayMeaning: document.getElementById('ayahDayMeaning'),
+  ayahDayRef: document.getElementById('ayahDayRef'),
+  ayahDaySurahName: document.getElementById('ayahDaySurahName'),
+  ayahDayReadBtn: document.getElementById('ayahDayReadBtn'),
+  ayahWeekText: document.getElementById('ayahWeekText'),
+  ayahWeekMeaning: document.getElementById('ayahWeekMeaning'),
+  ayahWeekRef: document.getElementById('ayahWeekRef'),
+  ayahWeekSurahName: document.getElementById('ayahWeekSurahName'),
+  ayahWeekShareBtn: document.getElementById('ayahWeekShareBtn'),
+  ayahWeekReflectBtn: document.getElementById('ayahWeekReflectBtn'),
+
+  // Quran Index
+  surahIndexGrid: document.getElementById('surahIndexGrid'),
+  quranSortToggle: document.getElementById('quranSortToggle'),
+  quranSortIcon: document.getElementById('quranSortIcon'),
+  quranSortLabel: document.getElementById('quranSortLabel'),
+
+  // Reflection modal
+  reflectionModal: document.getElementById('reflectionModal'),
+  reflectionAyahRef: document.getElementById('reflectionAyahRef'),
+  reflectionAyahDisplay: document.getElementById('reflectionAyahDisplay'),
+  reflectionTextarea: document.getElementById('reflectionTextarea'),
+  saveReflectionBtn: document.getElementById('saveReflectionBtn'),
 
   footerMethodLabel: document.getElementById('footerMethodLabel'),
   cityModal: document.getElementById('cityModal'),
   modalGpsBtn: document.getElementById('modalGpsBtn'),
   citySearchInput: document.getElementById('citySearchInput'),
   cityModalList: document.getElementById('cityModalList'),
-  toastContainer: document.getElementById('toastContainer')
+  toastContainer: document.getElementById('toastContainer'),
+
+  // Prayer Progress Pill
+  prayerProgressPill:  document.getElementById('prayerProgressPill'),
+  pillPrevName:        document.getElementById('pillPrevName'),
+  pillProgressBar:     document.getElementById('pillProgressBar'),
+  pillDot:             document.getElementById('pillDot'),
+  pillRemaining:       document.getElementById('pillRemaining'),
+  pillNextName:        document.getElementById('pillNextName'),
 };
 
 let currentTimingsData = null;
@@ -108,8 +143,15 @@ let currentDateKey = getLocalDateKey();
 let lastRenderedNextPrayer = null;
 let counterApi = null;
 let cityModalInstance = null;
-let quranFontSize = 22;
-let activeAdhkarPrayerKey = null;
+let reflectionModalInstance = null;
+
+// Quran index state
+let quranSortAsc = true;
+let quranFilter = 'surah';
+let cachedSurahList = null;
+
+// Ayah state for reflection modal
+let activeReflectionAyah = null;
 
 function showToast(title, body = '', accent = 'emerald') {
   const wrapper = document.createElement('div');
@@ -543,70 +585,14 @@ async function handleGpsDetect(triggerBtn) {
   );
 }
 
-/* ===========================
-   Quran & Tafsir Logic
-   =========================== */
-async function loadSurahList() {
-  try {
-    const res = await fetch('https://api.alquran.cloud/v1/surah');
-    const data = await res.json();
-    dom.surahSelect.innerHTML = data.data.map(s => `<option value="${s.number}">${s.number}. ${s.name} (${s.englishName})</option>`).join('');
-    
-    const lastSurah = localStorage.getItem('lastSurah') || 1;
-    dom.surahSelect.value = lastSurah;
-    loadSurah(lastSurah);
-  } catch (err) {
-    showToast('خطأ في الاتصال', 'تعذر تحميل قائمة السور', 'danger');
-  }
-}
-
-async function loadSurah(num) {
-  dom.quranVersesList.innerHTML = '';
-  dom.quranLoading.classList.remove('d-none');
-  const tafsirEdition = dom.tafsirSelect.value;
-  localStorage.setItem('lastSurah', num);
-
-  try {
-    const [quranRes, tafsirRes] = await Promise.all([
-      fetch(`https://api.alquran.cloud/v1/surah/${num}`),
-      fetch(`https://api.alquran.cloud/v1/surah/${num}/${tafsirEdition}`)
-    ]);
-    const quranData = await quranRes.json();
-    const tafsirData = await tafsirRes.json();
-
-    dom.quranLoading.classList.add('d-none');
-    
-    quranData.data.ayahs.forEach((ayah, idx) => {
-      const tafsirAyah = tafsirData.data.ayahs[idx];
-      const div = document.createElement('div');
-      div.className = 'quran-ayah-item mb-4 pb-3 border-bottom';
-      div.innerHTML = `
-        <div class="quran-text mb-2 text-end" style="font-size: ${quranFontSize}px; line-height: 2;">
-          ${ayah.text} <span class="ayah-number">(${ayah.numberInSurah})</span>
-        </div>
-        <button class="btn btn-link btn-sm text-app-primary p-0 mb-2 toggle-tafsir-btn">عرض التفسير</button>
-        <div class="tafsir-text small text-app-muted d-none bg-app-surface-subtle p-3 rounded">
-          ${tafsirAyah.text}
-        </div>
-      `;
-      div.querySelector('.toggle-tafsir-btn').addEventListener('click', (e) => {
-        const t = div.querySelector('.tafsir-text');
-        t.classList.toggle('d-none');
-        e.target.textContent = t.classList.contains('d-none') ? 'عرض التفسير' : 'إخفاء التفسير';
-      });
-      dom.quranVersesList.appendChild(div);
-    });
-  } catch (err) {
-    dom.quranLoading.classList.add('d-none');
-    showToast('خطأ', 'تعذر تحميل بيانات السورة', 'danger');
-  }
-}
-
 function handleAdhkarTask(prayerKey, prayerNameAr) {
   activeAdhkarPrayerKey = prayerKey;
   dom.adhkarTaskTitle.textContent = `حان وقت أذكار ما بعد صلاة ${prayerNameAr}`;
   dom.adhkarTaskCard.classList.remove('d-none');
 }
+
+let activeAdhkarPrayerKey = null;
+
 async function loadTimings(forceRefresh = false) {
   const s = getSettings();
   const loc = getActiveLocation();
@@ -659,19 +645,585 @@ function updateTick() {
     renderPrayerCards();
   }
 
+  // ── Prayer progress pill ──
+  updatePrayerProgressPill(schedule, now);
+
   checkPrayerNotifications(currentTimingsData.timings, now, showToast, handleAdhkarTask);
+}
+
+/* ===========================
+   Prayer Progress Pill
+   =========================== */
+function updatePrayerProgressPill(schedule, now) {
+  if (!currentTimingsData?.timings || !dom.prayerProgressPill) return;
+
+  const timings   = currentTimingsData.timings;
+  const loc       = getActiveLocation();
+
+  // Find the previous obligatory prayer (passed)
+  const nextIdx   = PRAYER_META.findIndex(p => p.key === schedule.nextPrayerKey);
+  // Walk backwards (skipping Sunrise which is not obligatory) to find the previous timed event
+  let prevMeta    = null;
+  for (let i = nextIdx - 1; i >= 0; i--) {
+    if (timings[PRAYER_META[i].key]) { prevMeta = PRAYER_META[i]; break; }
+  }
+  if (!prevMeta && !schedule.isTomorrow) {
+    // If nextPrayerKey is Fajr and we haven't found a prev, use Isha from yesterday — omit pill
+    dom.prayerProgressPill.classList.add('d-none');
+    return;
+  }
+
+  if (!prevMeta) {
+    dom.prayerProgressPill.classList.add('d-none');
+    return;
+  }
+
+  const { hhmmToMinutes: toMin } = { hhmmToMinutes: (hhmm) => {
+    const [h,m] = String(hhmm||'0:0').split(':').map(Number);
+    return (h||0)*60+(m||0);
+  }};
+
+  const prevMinutes = toMin(timings[prevMeta.key]);
+  const nextMinutes = toMin(timings[schedule.nextPrayerKey]);
+  const nowMinutes  = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+
+  // span from prev to next
+  const totalSpan   = nextMinutes - prevMinutes;
+  if (totalSpan <= 0) {
+    dom.prayerProgressPill.classList.add('d-none');
+    return;
+  }
+
+  const elapsed     = Math.max(0, Math.min(totalSpan, nowMinutes - prevMinutes));
+  const pct         = Math.round((elapsed / totalSpan) * 100);
+
+  const nextMeta    = PRAYER_META.find(p => p.key === schedule.nextPrayerKey) || PRAYER_META[0];
+  const remainMin   = Math.floor(schedule.remainingMs / 60000);
+  const remainSec   = Math.floor((schedule.remainingMs % 60000) / 1000);
+  const remainLabel = remainMin > 0
+    ? `بعد ${remainMin}:${String(remainSec).padStart(2,'0')}`
+    : `بعد ${remainSec}ث`;
+
+  dom.pillPrevName.textContent      = prevMeta.nameAr;
+  dom.pillNextName.textContent      = nextMeta.nameAr;
+  dom.pillRemaining.textContent     = remainLabel;
+  dom.pillProgressBar.style.width   = `${pct}%`;
+  dom.pillDot.style.left            = `${pct}%`;
+
+  dom.prayerProgressPill.classList.remove('d-none');
+}
+
+/* ===========================
+   Ayah Section
+   =========================== */
+function renderAyahSection() {
+  const day = getDailyAyah();
+  const week = getWeeklyAyah();
+
+  // Day card
+  dom.ayahDayText.textContent = day.text;
+  dom.ayahDayMeaning.textContent = day.meaning;
+  dom.ayahDayRef.textContent = day.ref;
+  dom.ayahDaySurahName.textContent = day.surahNameAr;
+  dom.ayahDayReadBtn.href = `surah.html?id=${day.surah}`;
+  dom.ayahDayReadBtn.target = '_blank';
+
+  // Week card
+  dom.ayahWeekText.textContent = week.text;
+  dom.ayahWeekMeaning.textContent = week.meaning;
+  dom.ayahWeekRef.textContent = week.ref;
+  dom.ayahWeekSurahName.textContent = week.surahNameAr;
+}
+
+/* ===========================
+   Quran Index
+   =========================== */
+
+/** Convert Arabic-Indic digits to Arabic numerals for display */
+function toArabicNumerals(n) {
+  return String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+}
+
+function renderSurahIndex(surahs, sortAsc = true, filter = 'surah') {
+  const grid = dom.surahIndexGrid;
+  grid.innerHTML = '';
+
+  let list = [...surahs];
+
+  if (filter === 'revelation') {
+    // Sort Meccan first then Medinan, keeping number order within each group
+    list.sort((a, b) => {
+      const rank = { Meccan: 0, Medinan: 1 };
+      const rA = rank[a.revelationType] ?? 0;
+      const rB = rank[b.revelationType] ?? 0;
+      if (rA !== rB) return rA - rB;
+      return sortAsc ? a.number - b.number : b.number - a.number;
+    });
+  } else {
+    list.sort((a, b) => sortAsc ? a.number - b.number : b.number - a.number);
+  }
+
+  if (filter === 'juz') {
+    // Group by juz
+    let lastJuz = null;
+    for (const surah of list) {
+      const juz = SURAH_JUZ_MAP[surah.number] || 1;
+      if (juz !== lastJuz) {
+        lastJuz = juz;
+        // Juz divider (spans full row)
+        const dividerCol = document.createElement('div');
+        dividerCol.className = 'col-12';
+        dividerCol.innerHTML = `
+          <div class="quran-juz-divider">
+            <span class="quran-juz-label">الجزء ${toArabicNumerals(juz)}</span>
+          </div>
+        `;
+        grid.appendChild(dividerCol);
+      }
+      grid.appendChild(buildSurahCard(surah));
+    }
+  } else {
+    for (const surah of list) {
+      grid.appendChild(buildSurahCard(surah));
+    }
+  }
+}
+
+function buildSurahCard(surah) {
+  const revelAr = surah.revelationType === 'Meccan' ? 'مكية' : 'مدنية';
+  const col = document.createElement('div');
+  col.className = 'col';
+  col.innerHTML = `
+    <a href="surah.html?id=${surah.number}" class="surah-card-link" target="_blank" rel="noopener">
+      <div class="surah-index-card app-card p-3 d-flex align-items-center gap-3 h-100">
+        <div class="surah-num-diamond flex-shrink-0">
+          <span>${toArabicNumerals(surah.number)}</span>
+        </div>
+        <div class="flex-grow-1 min-w-0">
+          <div class="surah-name-ar">${surah.name}</div>
+          <div class="small text-app-muted">${revelAr}</div>
+        </div>
+        <div class="text-end text-app-muted small tabular-nums flex-shrink-0">${toArabicNumerals(surah.numberOfAyahs)} آية</div>
+      </div>
+    </a>
+  `;
+  return col;
+}
+
+async function loadQuranIndex() {
+  try {
+    cachedSurahList = await fetchSurahList();
+  } catch {
+    cachedSurahList = SURAH_LIST_FALLBACK;
+  }
+  if (!cachedSurahList || cachedSurahList.length === 0) {
+    cachedSurahList = SURAH_LIST_FALLBACK;
+  }
+  renderSurahIndex(cachedSurahList, quranSortAsc, quranFilter);
+}
+
+/* ===========================
+   99 Names of Allah
+   =========================== */
+const ASMAA_HUSNA = [
+  {num:1,name:'الله',meaning:'الاسم الجامع لجميع الصفات'},
+  {num:2,name:'الرحمن',meaning:'بالغ الرحمة واسعها'},
+  {num:3,name:'الرحيم',meaning:'دائم الرحمة بعباده'},
+  {num:4,name:'الملك',meaning:'المالك لكل شيء'},
+  {num:5,name:'القدوس',meaning:'المنزَّه عن كل نقص'},
+  {num:6,name:'السلام',meaning:'السالم من كل عيب'},
+  {num:7,name:'المؤمن',meaning:'المصدِّق لرسله'},
+  {num:8,name:'المهيمن',meaning:'الرقيب على خلقه'},
+  {num:9,name:'العزيز',meaning:'الغالب الذي لا يُغلب'},
+  {num:10,name:'الجبار',meaning:'الذي جبر كسر عباده'},
+  {num:11,name:'المتكبر',meaning:'ذو الكبرياء والعظمة'},
+  {num:12,name:'الخالق',meaning:'الذي خلق كل شيء'},
+  {num:13,name:'البارئ',meaning:'الخالق المبدع'},
+  {num:14,name:'المصور',meaning:'الذي صوَّر الخلق'},
+  {num:15,name:'الغفار',meaning:'كثير المغفرة'},
+  {num:16,name:'القهار',meaning:'الغالب على كل شيء'},
+  {num:17,name:'الوهاب',meaning:'كثير العطاء'},
+  {num:18,name:'الرزاق',meaning:'ممد الخلق بالرزق'},
+  {num:19,name:'الفتاح',meaning:'يفتح أبواب الرحمة'},
+  {num:20,name:'العليم',meaning:'المحيط علمه بكل شيء'},
+  {num:21,name:'القابض',meaning:'يقبض الأرزاق بحكمة'},
+  {num:22,name:'الباسط',meaning:'يبسط الأرزاق بجود'},
+  {num:23,name:'الخافض',meaning:'يخفض من يشاء'},
+  {num:24,name:'الرافع',meaning:'يرفع أولياءه'},
+  {num:25,name:'المعز',meaning:'يُعزّ من يشاء'},
+  {num:26,name:'المذل',meaning:'يذلّ من يشاء'},
+  {num:27,name:'السميع',meaning:'يسمع كل شيء'},
+  {num:28,name:'البصير',meaning:'يرى كل شيء'},
+  {num:29,name:'الحكم',meaning:'الحاكم العدل'},
+  {num:30,name:'العدل',meaning:'الموصوف بالعدل'},
+  {num:31,name:'اللطيف',meaning:'يلطف بعباده'},
+  {num:32,name:'الخبير',meaning:'العالم بخفايا الأمور'},
+  {num:33,name:'الحليم',meaning:'لا يعجل بالعقوبة'},
+  {num:34,name:'العظيم',meaning:'ذو العظمة والجلال'},
+  {num:35,name:'الغفور',meaning:'غفور واسع المغفرة'},
+  {num:36,name:'الشكور',meaning:'يشكر القليل'},
+  {num:37,name:'العلي',meaning:'المتعالي فوق خلقه'},
+  {num:38,name:'الكبير',meaning:'ذو الكبرياء'},
+  {num:39,name:'الحفيظ',meaning:'يحفظ عباده'},
+  {num:40,name:'المقيت',meaning:'يُقيت عباده'},
+  {num:41,name:'الحسيب',meaning:'الكافي الحاسب'},
+  {num:42,name:'الجليل',meaning:'ذو الجلال'},
+  {num:43,name:'الكريم',meaning:'الجواد الكريم'},
+  {num:44,name:'الرقيب',meaning:'الحافظ المراقب'},
+  {num:45,name:'المجيب',meaning:'يجيب الدعاء'},
+  {num:46,name:'الواسع',meaning:'واسع الفضل'},
+  {num:47,name:'الحكيم',meaning:'الحاكم بالحكمة'},
+  {num:48,name:'الودود',meaning:'يحب عباده'},
+  {num:49,name:'المجيد',meaning:'ذو المجد'},
+  {num:50,name:'الباعث',meaning:'يبعث الخلق'},
+  {num:51,name:'الشهيد',meaning:'شاهد على كل شيء'},
+  {num:52,name:'الحق',meaning:'الثابت الوجود'},
+  {num:53,name:'الوكيل',meaning:'الكافي المتوكَّل عليه'},
+  {num:54,name:'القوي',meaning:'ذو القوة التامة'},
+  {num:55,name:'المتين',meaning:'شديد القوة'},
+  {num:56,name:'الولي',meaning:'ناصر أوليائه'},
+  {num:57,name:'الحميد',meaning:'المستحق للحمد'},
+  {num:58,name:'المحصي',meaning:'يُحصي كل شيء'},
+  {num:59,name:'المبدئ',meaning:'يبدأ الخلق'},
+  {num:60,name:'المعيد',meaning:'يُعيد الخلق'},
+  {num:61,name:'المحيي',meaning:'يُحيي من يشاء'},
+  {num:62,name:'المميت',meaning:'يُميت من يشاء'},
+  {num:63,name:'الحي',meaning:'دائم الحياة'},
+  {num:64,name:'القيوم',meaning:'القائم بكل شيء'},
+  {num:65,name:'الواجد',meaning:'لا يفتقر لشيء'},
+  {num:66,name:'الماجد',meaning:'ذو المجد والكرم'},
+  {num:67,name:'الواحد',meaning:'لا شريك له'},
+  {num:68,name:'الأحد',meaning:'المتفرد بالوحدانية'},
+  {num:69,name:'الصمد',meaning:'الذي يُقصد في الحاجات'},
+  {num:70,name:'القادر',meaning:'القدير على كل شيء'},
+  {num:71,name:'المقتدر',meaning:'البالغ القدرة'},
+  {num:72,name:'المقدم',meaning:'يُقدِّم من يشاء'},
+  {num:73,name:'المؤخر',meaning:'يُؤخر من يشاء'},
+  {num:74,name:'الأول',meaning:'السابق لكل شيء'},
+  {num:75,name:'الآخر',meaning:'الباقي بعد كل شيء'},
+  {num:76,name:'الظاهر',meaning:'الظاهر بآياته'},
+  {num:77,name:'الباطن',meaning:'المحتجب عن الأبصار'},
+  {num:78,name:'الوالي',meaning:'المتولي للأمور'},
+  {num:79,name:'المتعالي',meaning:'العلي الأعلى'},
+  {num:80,name:'البر',meaning:'الواسع الإحسان'},
+  {num:81,name:'التواب',meaning:'يقبل التوبة'},
+  {num:82,name:'المنتقم',meaning:'ينتقم من الظالمين'},
+  {num:83,name:'العفو',meaning:'يعفو ويصفح'},
+  {num:84,name:'الرؤوف',meaning:'شديد الرحمة'},
+  {num:85,name:'مالك الملك',meaning:'يملك الملك'},
+  {num:86,name:'ذو الجلال',meaning:'ذو العظمة والإكرام'},
+  {num:87,name:'المقسط',meaning:'العادل المنصف'},
+  {num:88,name:'الجامع',meaning:'يجمع الخلق'},
+  {num:89,name:'الغني',meaning:'المستغني عن كل شيء'},
+  {num:90,name:'المغني',meaning:'يُغني من يشاء'},
+  {num:91,name:'المانع',meaning:'يمنع ما يشاء'},
+  {num:92,name:'الضار',meaning:'يضر من يشاء'},
+  {num:93,name:'النافع',meaning:'ينفع من يشاء'},
+  {num:94,name:'النور',meaning:'منوِّر القلوب'},
+  {num:95,name:'الهادي',meaning:'يهدي من يشاء'},
+  {num:96,name:'البديع',meaning:'مبدع الخلق بلا مثال'},
+  {num:97,name:'الباقي',meaning:'الدائم لا يفنى'},
+  {num:98,name:'الوارث',meaning:'يرث الأرض ومن عليها'},
+  {num:99,name:'الرشيد',meaning:'الموصوف بالرشد'}
+];
+
+function renderAsmaaGrid() {
+  const grid = document.getElementById('asmaaGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  for (const a of ASMAA_HUSNA) {
+    const col = document.createElement('div');
+    col.className = 'col';
+    col.innerHTML = `
+      <div class="asmaa-card">
+        <div class="asmaa-num">${toArabicNumerals(a.num)}</div>
+        <span class="asmaa-name">${a.name}</span>
+        <span class="asmaa-meaning">${a.meaning}</span>
+      </div>`;
+    grid.appendChild(col);
+  }
+}
+
+/* ===========================
+   Selected Duas
+   =========================== */
+const DUA_DATA = [
+  // Quranic duas
+  { id:'q1', cat:'quran', title:'دعاء الغفران', surahRef:'البقرة ٢٨٦',
+    arabic:'رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا',
+    translation:'ربنا لا تؤاخذنا إن نسينا أو أخطأنا، ربنا ولا تحمل علينا إصرًا كما حملته على الذين من قبلنا.' },
+  { id:'q2', cat:'quran', title:'دعاء الهداية', surahRef:'آل عمران ٨',
+    arabic:'رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِن لَّدُنكَ رَحْمَةً ۚ إِنَّكَ أَنتَ الْوَهَّابُ',
+    translation:'ربنا لا تُزغ قلوبنا بعد إذ هديتنا وهب لنا من لدنك رحمة، إنك أنت الوهاب.' },
+  { id:'q3', cat:'quran', title:'دعاء الذرية الصالحة', surahRef:'الفرقان ٧٤',
+    arabic:'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا',
+    translation:'ربنا هب لنا من أزواجنا وذرياتنا قرة أعين واجعلنا للمتقين إمامًا.' },
+  // Nabawi duas
+  { id:'n1', cat:'nabawi', title:'دعاء الكرب', surahRef:'حديث شريف',
+    arabic:'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْجُبْنِ وَالْبُخْلِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ',
+    translation:'اللهم إني أعوذ بك من الهم والحزن والعجز والكسل والجبن والبخل وضلع الدين وغلبة الرجال.' },
+  { id:'n2', cat:'nabawi', title:'دعاء الاستخارة', surahRef:'حديث شريف',
+    arabic:'اللَّهُمَّ إِنِّي أَسْتَخِيرُكَ بِعِلْمِكَ، وَأَسْتَقْدِرُكَ بِقُدْرَتِكَ، وَأَسْأَلُكَ مِن فَضْلِكَ الْعَظِيمِ',
+    translation:'اللهم إني أستخيرك بعلمك وأستقدرك بقدرتك وأسألك من فضلك العظيم.' },
+  { id:'n3', cat:'nabawi', title:'دعاء الصباح', surahRef:'حديث شريف',
+    arabic:'اللَّهُمَّ بِكَ أَصْبَحْنَا وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ',
+    translation:'اللهم بك أصبحنا وبك أمسينا وبك نحيا وبك نموت وإليك النشور.' },
+  // Morning / Evening
+  { id:'m1', cat:'morning', title:'آية الكرسي', surahRef:'البقرة ٢٥٥', reps: 1,
+    arabic:'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ',
+    translation:'الله لا إله إلا هو الحي القيوم، لا تأخذه سنة ولا نوم — تُقرأ مرة عند النوم وصباحاً ومساءً.' },
+  { id:'m2', cat:'morning', title:'أصبحنا وأصبح الملك لله', surahRef:'دعاء النبي ﷺ', reps: 1,
+    arabic:'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ',
+    translation:'أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له — يُقرأ صباحاً، وعند المساء: أمسينا وأمسى الملك لله.' },
+  { id:'m3', cat:'morning', title:'اللهم بك أصبحنا', surahRef:'دعاء النبي ﷺ', reps: 1,
+    arabic:'اللَّهُمَّ بِكَ أَصْبَحْنَا وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ',
+    translation:'اللهم بك أصبحنا وبك أمسينا وبك نحيا وبك نموت وإليك النشور.' },
+  { id:'m4', cat:'morning', title:'سيد الاستغفار', surahRef:'حديث شريف', reps: 1,
+    arabic:'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَىٰ عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
+    translation:'سيد الاستغفار — أفضل صيغ الاستغفار، من قالها في الصباح أو المساء وتوفي من يومه دخل الجنة.' },
+  { id:'m5', cat:'morning', title:'بسم الله الذي لا يضر', surahRef:'حديث شريف', reps: 3,
+    arabic:'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ',
+    translation:'بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم — ثلاث مرات صباحاً ومساءً.' },
+  { id:'m6', cat:'morning', title:'رضيت بالله رباً', surahRef:'حديث شريف', reps: 3,
+    arabic:'رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا',
+    translation:'رضيت بالله رباً وبالإسلام ديناً وبمحمد ﷺ نبياً — ثلاث مرات، حق على الله أن يُرضيه يوم القيامة.' },
+  { id:'m7', cat:'morning', title:'أعوذ بكلمات الله التامات', surahRef:'حديث شريف', reps: 3,
+    arabic:'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ',
+    translation:'أعوذ بكلمات الله التامات من شر ما خلق — ثلاث مرات مساءً، لم يضره حميد ولا حية.' },
+  { id:'m8', cat:'morning', title:'سبحان الله وبحمده', surahRef:'حديث شريف', reps: 100,
+    arabic:'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',
+    translation:'سبحان الله وبحمده — مئة مرة صباحاً ومساءً، حُطَّت خطاياه وإن كانت مثل زبد البحر.' },
+  { id:'m9', cat:'morning', title:'لا إله إلا الله وحده لا شريك له', surahRef:'حديث شريف', reps: 10,
+    arabic:'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ',
+    translation:'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير — عشر مرات صباحاً.' },
+  { id:'m10', cat:'morning', title:'اللهم إني أسألك العافية', surahRef:'حديث شريف', reps: 1,
+    arabic:'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي',
+    translation:'اللهم إني أسألك العافية في الدنيا والآخرة.' },
+  { id:'m11', cat:'morning', title:'اللهم إني أسألك علماً نافعاً', surahRef:'حديث شريف', reps: 1,
+    arabic:'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا',
+    translation:'اللهم إني أسألك علماً نافعاً ورزقاً طيباً وعملاً متقبلاً — صباح كل يوم.' },
+  { id:'m12', cat:'morning', title:'حسبي الله لا إله إلا هو', surahRef:'التوبة ١٢٩', reps: 7,
+    arabic:'حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ ۖ عَلَيْهِ تَوَكَّلْتُ ۖ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',
+    translation:'حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم — سبع مرات صباحاً ومساءً.' },
+  { id:'m13', cat:'morning', title:'المعوذات (الإخلاص والمعوذتان)', surahRef:'حديث شريف', reps: 3,
+    arabic:'قُلْ هُوَ اللَّهُ أَحَدٌ ۝ قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ قُلْ أَعُوذُ بِرَبِّ النَّاسِ',
+    translation:'قراءة سورة الإخلاص والفلق والناس ثلاث مرات صباحاً ومساءً — تكفي من كل شيء.' },
+  { id:'m14', cat:'morning', title:'اللهم عافني في بدني', surahRef:'حديث شريف', reps: 1,
+    arabic:'اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لَا إِلَٰهَ إِلَّا أَنْتَ',
+    translation:'اللهم عافني في بدني، اللهم عافني في سمعي، اللهم عافني في بصري، لا إله إلا أنت.' },
+  // Distress / Relief
+  { id:'d1', cat:'distress', title:'دعاء الفرج', surahRef:'الأنبياء ٨٧',
+    arabic:'لَّا إِلَٰهَ إِلَّا أَنتَ سُبْحَانَكَ إِنِّي كُنتُ مِنَ الظَّالِمِينَ',
+    translation:'لا إله إلا أنت سبحانك إني كنت من الظالمين — دعاء يونس عليه السلام.' },
+  { id:'d2', cat:'distress', title:'دعاء الغمّ', surahRef:'حديث شريف',
+    arabic:'اللَّهُمَّ رَحْمَتَكَ أَرْجُو، فَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ، وَأَصْلِحْ لِي شَأْنِي كُلَّهُ، لَا إِلَٰهَ إِلَّا أَنتَ',
+    translation:'اللهم رحمتك أرجو فلا تكلني إلى نفسي طرفة عين وأصلح لي شأني كله، لا إله إلا أنت.' }
+];
+
+let activeDuaCat = 'all';
+
+function renderDuaCards(cat) {
+  activeDuaCat = cat;
+  const grid = document.getElementById('duaCardsGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  const list = cat === 'all' ? DUA_DATA : DUA_DATA.filter(d => d.cat === cat);
+
+  for (const dua of list) {
+    const col = document.createElement('div');
+    col.className = 'col-12 col-md-6';
+    const catLabel = { quran:'قرآنية', nabawi:'نبوية', morning:'صباح ومساء', distress:'الكرب والفرج' }[dua.cat] || '';
+    const repBadge = dua.reps && dua.reps > 1
+      ? `<span class="badge badge-gold rounded-pill px-2 py-1 small me-1 tabular-nums">×${toArabicNumerals(dua.reps)}</span>`
+      : '';
+
+    col.innerHTML = `
+      <div class="dua-card h-100">
+        <div class="dua-card-header">
+          <span class="fw-bold small">${dua.title}</span>
+          <div class="d-flex align-items-center gap-2">
+            ${repBadge}
+            <span class="badge badge-gold rounded-pill px-2 py-1 small">${catLabel}</span>
+            <span class="small text-app-muted">${dua.surahRef}</span>
+          </div>
+        </div>
+        <div class="dua-card-body">
+          <div class="dua-arabic-text mb-2">${dua.arabic}</div>
+          <div class="dua-translation">${dua.translation}</div>
+        </div>
+        <div class="dua-card-footer">
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary dua-copy-btn d-inline-flex align-items-center gap-1 px-3"
+                    data-text="${dua.arabic.replace(/"/g,'&quot;')}">
+              <i class="fa-regular fa-copy"></i><span>نسخ</span>
+            </button>
+            ${dua.reps > 1 ? `
+            <div class="dua-tap-counter d-inline-flex align-items-center gap-1 border rounded-pill px-2 py-1"
+                 data-target="${dua.reps}" data-id="${dua.id}">
+              <button type="button" class="btn btn-link btn-sm p-0 dua-tap-btn" aria-label="عَدّ">
+                <i class="fa-solid fa-hand-pointer text-app-primary"></i>
+              </button>
+              <span class="dua-tap-count tabular-nums fw-bold text-app-primary small">٠</span>
+              <span class="text-app-muted small">/</span>
+              <span class="text-app-muted small tabular-nums">${toArabicNumerals(dua.reps)}</span>
+              <button type="button" class="btn btn-link btn-sm p-0 dua-tap-reset ms-1 text-app-muted" aria-label="إعادة">
+                <i class="fa-solid fa-rotate-left" style="font-size:.7rem;"></i>
+              </button>
+            </div>` : ''}
+          </div>
+          <span class="small text-app-muted"><i class="fa-solid fa-book-quran me-1 text-app-primary"></i>${dua.surahRef}</span>
+        </div>
+      </div>`;
+    grid.appendChild(col);
+  }
+
+  // Bind copy buttons
+  grid.querySelectorAll('.dua-copy-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const text = btn.getAttribute('data-text');
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.classList.add('copied');
+        btn.querySelector('span').textContent = 'تم النسخ ✓';
+        setTimeout(() => {
+          btn.classList.remove('copied');
+          btn.querySelector('span').textContent = 'نسخ';
+        }, 2200);
+      } catch {
+        showToast('تعذّر النسخ', 'حاول يدوياً', 'danger');
+      }
+    });
+  });
+
+  // Bind tap counters
+  grid.querySelectorAll('.dua-tap-counter').forEach(counter => {
+    const target   = parseInt(counter.getAttribute('data-target'), 10);
+    const tapBtn   = counter.querySelector('.dua-tap-btn');
+    const countEl  = counter.querySelector('.dua-tap-count');
+    const resetBtn = counter.querySelector('.dua-tap-reset');
+    let count = 0;
+
+    function updateCount(n) {
+      count = Math.min(target, Math.max(0, n));
+      countEl.textContent = toArabicNumerals(count);
+      if (count >= target) {
+        counter.classList.add('dua-tap-done');
+        countEl.closest('.dua-tap-counter').querySelector('.dua-tap-btn i').className =
+          'fa-solid fa-circle-check text-app-primary';
+      } else {
+        counter.classList.remove('dua-tap-done');
+        countEl.closest('.dua-tap-counter').querySelector('.dua-tap-btn i').className =
+          'fa-solid fa-hand-pointer text-app-primary';
+      }
+    }
+
+    tapBtn.addEventListener('click', () => updateCount(count + 1));
+    resetBtn.addEventListener('click', (e) => { e.stopPropagation(); updateCount(0); });
+  });
+}
+
+/* ===========================
+   Ibtihalt audio players
+   =========================== */
+function initIbtihaltPlayers() {
+  const sharedAudio = document.getElementById('ibtihaltAudioEl');
+  if (!sharedAudio) return;
+
+  let activeCard        = null;
+  let errorToastShown   = false;   // prevent stacked error toasts
+
+  function resetErrorFlag() {
+    errorToastShown = false;
+  }
+
+  document.querySelectorAll('.ibtihalt-play-btn').forEach(btn => {
+    const card   = btn.closest('.ibtihalt-card');
+    const fill   = card.querySelector('.ibtihalt-progress-fill');
+    const timeEl = card.querySelector('.ibtihalt-time');
+
+    btn.addEventListener('click', () => {
+      const src = btn.getAttribute('data-src');
+      const isPlaying = !sharedAudio.paused && activeCard === card;
+
+      if (isPlaying) {
+        sharedAudio.pause();
+        btn.innerHTML = '<i class="fa-solid fa-play"></i>';
+        return;
+      }
+
+      // Stop previous card's UI
+      if (activeCard && activeCard !== card) {
+        const prevBtn  = activeCard.querySelector('.ibtihalt-play-btn');
+        const prevFill = activeCard.querySelector('.ibtihalt-progress-fill');
+        const prevTime = activeCard.querySelector('.ibtihalt-time');
+        if (prevBtn)  prevBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+        if (prevFill) prevFill.style.width = '0%';
+        if (prevTime) prevTime.textContent = '٠:٠٠';
+      }
+
+      activeCard = card;
+      errorToastShown = false;
+
+      // Show loading spinner
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+      btn.disabled = true;
+
+      sharedAudio.src = src;
+      sharedAudio.load();
+
+      const onCanPlay = () => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-pause"></i>';
+        sharedAudio.removeEventListener('canplay', onCanPlay);
+        sharedAudio.removeEventListener('error', onError);
+      };
+
+      const onError = () => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-play"></i>';
+        sharedAudio.removeEventListener('canplay', onCanPlay);
+        sharedAudio.removeEventListener('error', onError);
+        if (!errorToastShown) {
+          errorToastShown = true;
+          showToast('تعذّر تحميل الملف', 'تحقق من الاتصال بالإنترنت', 'danger');
+          setTimeout(resetErrorFlag, 5000);
+        }
+        activeCard = null;
+      };
+
+      sharedAudio.addEventListener('canplay', onCanPlay, { once: true });
+      sharedAudio.addEventListener('error', onError, { once: true });
+
+      sharedAudio.play().catch(() => {
+        onError();
+      });
+
+      sharedAudio.ontimeupdate = () => {
+        if (!sharedAudio.duration || activeCard !== card) return;
+        const pct = (sharedAudio.currentTime / sharedAudio.duration) * 100;
+        fill.style.width = `${pct}%`;
+        const m = Math.floor(sharedAudio.currentTime / 60);
+        const s = Math.floor(sharedAudio.currentTime % 60);
+        timeEl.textContent = `${toArabicNumerals(m)}:${toArabicNumerals(String(s).padStart(2,'0'))}`;
+      };
+
+      sharedAudio.onended = () => {
+        if (activeCard === card) {
+          btn.innerHTML = '<i class="fa-solid fa-play"></i>';
+          fill.style.width = '0%';
+          timeEl.textContent = '٠:٠٠';
+          activeCard = null;
+        }
+      };
+    });
+  });
 }
 
 /* ===========================
    Event Binding & Init
    =========================== */
 function bindEvents() {
-  // Quran Events
-  dom.surahSelect.addEventListener('change', (e) => loadSurah(e.target.value));
-  dom.tafsirSelect.addEventListener('change', () => loadSurah(dom.surahSelect.value));
-  dom.quranFontUp.addEventListener('click', () => { quranFontSize += 2; loadSurah(dom.surahSelect.value); });
-  dom.quranFontDown.addEventListener('click', () => { quranFontSize = Math.max(14, quranFontSize - 2); loadSurah(dom.surahSelect.value); });
-
   // Adhkar Task Events
   dom.adhkarDoneBtn.addEventListener('click', () => {
     setAdhkarDone(getLocalDateKey(), activeAdhkarPrayerKey, true);
@@ -796,6 +1348,74 @@ function bindEvents() {
     }
   });
 
+  // ---- Quran filter tabs ----
+  document.querySelectorAll('.quran-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.quran-tab-btn').forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+      });
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
+      quranFilter = btn.getAttribute('data-filter');
+      if (cachedSurahList) renderSurahIndex(cachedSurahList, quranSortAsc, quranFilter);
+    });
+  });
+
+  // ---- Quran sort toggle ----
+  dom.quranSortToggle.addEventListener('click', () => {
+    quranSortAsc = !quranSortAsc;
+    dom.quranSortIcon.className = quranSortAsc
+      ? 'fa-solid fa-arrow-up-wide-short'
+      : 'fa-solid fa-arrow-down-wide-short';
+    dom.quranSortLabel.textContent = quranSortAsc ? 'ترتيب: تصاعدي' : 'ترتيب: تنازلي';
+    if (cachedSurahList) renderSurahIndex(cachedSurahList, quranSortAsc, quranFilter);
+  });
+
+  // ---- Dua category tabs ----
+  document.querySelectorAll('.dua-cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.dua-cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderDuaCards(btn.getAttribute('data-cat'));
+    });
+  });
+
+  // ---- Ayah share ----
+  dom.ayahWeekShareBtn.addEventListener('click', () => {
+    const week = getWeeklyAyah();
+    const shareText = `${week.text}\n\n${week.surahNameAr} — ${week.ref}`;
+    if (navigator.share) {
+      navigator.share({ title: 'آية الأسبوع', text: shareText }).catch(() => {});
+    } else {
+      navigator.clipboard?.writeText(shareText).then(() => {
+        showToast('تم النسخ', 'تم نسخ الآية إلى الحافظة', 'emerald');
+      }).catch(() => {
+        showToast('النسخ غير مدعوم', 'يرجى نسخ الآية يدوياً', 'gold');
+      });
+    }
+  });
+
+  // ---- Ayah reflect ----
+  dom.ayahWeekReflectBtn.addEventListener('click', () => {
+    const week = getWeeklyAyah();
+    activeReflectionAyah = week;
+    dom.reflectionAyahRef.textContent = `${week.surahNameAr} — ${week.ref}`;
+    dom.reflectionAyahDisplay.textContent = week.text;
+    dom.reflectionTextarea.value = getReflectionNote(week.surah, week.ayah);
+    reflectionModalInstance?.show();
+  });
+
+  // ---- Save reflection ----
+  dom.saveReflectionBtn.addEventListener('click', () => {
+    if (!activeReflectionAyah) return;
+    const text = dom.reflectionTextarea.value.trim();
+    if (!text) return;
+    saveReflectionNote(activeReflectionAyah.surah, activeReflectionAyah.ayah, text);
+    reflectionModalInstance?.hide();
+    showToast('تم حفظ التدبر', 'تم حفظ ملاحظاتك بنجاح', 'gold');
+  });
+
   // Close mobile navbar collapse after clicking an anchor link
   const navCollapse = document.getElementById('mainNavCollapse');
   navCollapse?.querySelectorAll('a.nav-link').forEach((link) => {
@@ -806,7 +1426,7 @@ function bindEvents() {
     });
   });
 
-  // Re-fetch online status change
+  // Re-fetch on online status change
   window.addEventListener('online', () => {
     if (currentTimingsData?.source === 'offline') loadTimings(true);
   });
@@ -821,6 +1441,7 @@ function registerServiceWorker() {
 async function init() {
   if (window.bootstrap?.Modal) {
     cityModalInstance = new window.bootstrap.Modal(dom.cityModal);
+    reflectionModalInstance = new window.bootstrap.Modal(dom.reflectionModal);
   }
 
   // Ensure scroll top
@@ -832,7 +1453,9 @@ async function init() {
   renderDateAndLocationHeaders();
   renderCityModalList('');
   renderDailyProgressAndHistory();
-  loadSurahList();
+
+  // Render Ayah section (synchronous, uses curated pool)
+  renderAyahSection();
 
   counterApi = initCounter({
     onDailyChange: () => renderDailyProgressAndHistory(),
@@ -841,7 +1464,18 @@ async function init() {
   });
 
   bindEvents();
-  await loadTimings(false);
+
+  // Load prayer timings and quran index in parallel
+  await Promise.all([
+    loadTimings(false),
+    loadQuranIndex()
+  ]);
+
+  // Render new sections
+  renderAsmaaGrid();
+  renderDuaCards('all');
+  initIbtihaltPlayers();
+
   setInterval(updateTick, 1000);
   registerServiceWorker();
 }

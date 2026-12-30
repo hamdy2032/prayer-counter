@@ -37,10 +37,10 @@
     })();
   </script>
 
-  <!-- Google Fonts: Cairo -->
+  <!-- Google Fonts: Cairo + Scheherazade New -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
 
   <!-- Bootstrap 5.3.3 RTL -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" />
@@ -101,21 +101,45 @@
 
       <div class="collapse navbar-collapse order-lg-2" id="mainNavCollapse">
         <ul class="navbar-nav me-auto ms-lg-3 my-2 my-lg-0 gap-1">
-                    <li class="nav-item">
-            <a class="nav-link" href="#quran"><i class="fa-solid fa-book-quran me-1" aria-hidden="true"></i>المصحف</a>
-          </li>
           <li class="nav-item">
             <a class="nav-link" href="#prayers">
-<i class="fa-regular fa-clock me-1" aria-hidden="true"></i>المواقيت</a>
+              <i class="fa-regular fa-clock me-1" aria-hidden="true"></i>المواقيت
+            </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="#counter"><i class="fa-solid fa-fingerprint me-1" aria-hidden="true"></i>العداد</a>
+            <a class="nav-link" href="#counter">
+              <i class="fa-solid fa-fingerprint me-1" aria-hidden="true"></i>العداد
+            </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="#history"><i class="fa-solid fa-chart-line me-1" aria-hidden="true"></i>السجل</a>
+            <a class="nav-link" href="#ayah">
+              <i class="fa-solid fa-star-and-crescent me-1" aria-hidden="true"></i>الآيات
+            </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="#settings"><i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>الإعدادات</a>
+            <a class="nav-link" href="#quran">
+              <i class="fa-solid fa-book-quran me-1" aria-hidden="true"></i>القرآن
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#ibtihalt">
+              <i class="fa-solid fa-music me-1" aria-hidden="true"></i>الابتهالات
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#dua">
+              <i class="fa-solid fa-hands-praying me-1" aria-hidden="true"></i>الدعاء
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#history">
+              <i class="fa-solid fa-chart-line me-1" aria-hidden="true"></i>السجل
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#settings">
+              <i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>الإعدادات
+            </a>
           </li>
           <li class="nav-item d-sm-none mt-1">
             <button
@@ -182,6 +206,20 @@
           <span>وضع التركيز</span>
         </button>
       </div>
+
+      <!-- Prayer Progress Pill — elapsed time between previous → next prayer -->
+      <div id="prayerProgressPill" class="prayer-progress-pill mt-4 d-none">
+        <span id="pillPrevName" class="pill-label pill-label--prev">—</span>
+        <div class="pill-track-wrap">
+          <div class="pill-track">
+            <div id="pillProgressBar" class="pill-fill" style="width:0%"></div>
+            <div id="pillDot" class="pill-dot" style="left:0%"></div>
+          </div>
+        </div>
+        <span id="pillRemaining" class="pill-label pill-label--next tabular-nums ltr-num">—</span>
+        <span id="pillNextName" class="pill-label pill-label--name">—</span>
+      </div>
+
     </div>
   </header>
 
@@ -202,42 +240,6 @@
         </div>
       </div>
     </div>
-
-    <!-- Quran & Tafsir Section -->
-    <section id="quran" class="container my-5 py-2">
-      <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
-        <div>
-          <h2 class="section-heading mb-1">
-            <i class="fa-solid fa-book-quran text-app-primary me-2" aria-hidden="true"></i>المصحف الشريف والتفسير
-          </h2>
-          <p class="text-app-muted mb-0 small">قراءة القرآن الكريم مع تفسير ابن كثير والقرطبي</p>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-           <div class="btn-group btn-group-sm">
-             <button id="quranFontDown" class="btn btn-outline-secondary"><i class="fa-solid fa-minus"></i></button>
-             <button id="quranFontUp" class="btn btn-outline-secondary"><i class="fa-solid fa-plus"></i></button>
-           </div>
-        </div>
-      </div>
-
-      <div class="app-card p-0 overflow-hidden">
-        <div class="quran-controls p-3 border-bottom bg-app-surface-subtle d-flex flex-wrap gap-2">
-          <select id="surahSelect" class="form-select w-auto min-w-200"></select>
-          <select id="tafsirSelect" class="form-select w-auto">
-            <option value="ar-tafsir-ibn-kathir">تفسير ابن كثير</option>
-            <option value="ar-tafsir-al-qurtubi">تفسير القرطبي (الجامع)</option>
-          </select>
-        </div>
-        
-        <div id="quranReaderContainer" class="quran-reader-body p-4" style="min-height: 400px; max-height: 70vh; overflow-y: auto;">
-          <div id="quranLoading" class="text-center py-5 d-none">
-            <div class="spinner-border text-app-primary" role="status"></div>
-            <p class="mt-2 text-app-muted">جاري تحميل السورة...</p>
-          </div>
-          <div id="quranVersesList" class="quran-verses-container"></div>
-        </div>
-      </div>
-    </section>
 
     <!-- Prayer Times Grid -->
     <section id="prayers" class="container my-5 py-2">
@@ -391,6 +393,73 @@
       </div>
     </section>
 
+    <!-- Ayah of the Day & Week Section -->
+    <section id="ayah" class="ayah-section py-5 mt-2">
+      <div class="container">
+        <div class="text-center mb-5">
+          <h2 class="section-heading mb-1">
+            <i class="fa-solid fa-star-and-crescent text-app-gold me-2" aria-hidden="true"></i>آية اليوم وآية الأسبوع
+          </h2>
+          <p class="text-app-muted small">تأمل في كلام الله كل يوم وكل أسبوع</p>
+        </div>
+        <div class="row g-4">
+          <!-- Ayah of the Day -->
+          <div class="col-12 col-lg-6">
+            <div class="ayah-card ayah-day-card app-card p-0 h-100 d-flex flex-column" id="ayahDayCard">
+              <div class="ayah-card-header p-3 pb-2 d-flex align-items-center justify-content-between">
+                <span class="badge badge-gold rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1">
+                  <i class="fa-regular fa-sun" aria-hidden="true"></i> آية اليوم
+                </span>
+                <span class="small text-app-muted tabular-nums" id="ayahDayRef">—</span>
+              </div>
+              <div class="ayah-card-body flex-grow-1 px-4 py-3 text-center">
+                <div id="ayahDayText" class="ayah-uthmani-text mb-3">...</div>
+                <div id="ayahDayMeaning" class="ayah-meaning-text small text-app-muted"></div>
+              </div>
+              <div class="ayah-card-footer px-4 py-3 border-top d-flex align-items-center justify-content-between">
+                <span class="text-app-muted small">
+                  <i class="fa-solid fa-book-quran me-1 text-app-primary" aria-hidden="true"></i>
+                  <span id="ayahDaySurahName">—</span>
+                </span>
+                <a href="#quran" id="ayahDayReadBtn" class="btn btn-sm btn-outline-emerald px-3">قراءة في المصحف</a>
+              </div>
+            </div>
+          </div>
+          <!-- Ayah of the Week -->
+          <div class="col-12 col-lg-6">
+            <div class="ayah-card ayah-week-card app-card p-0 h-100 d-flex flex-column" id="ayahWeekCard">
+              <div class="ayah-card-header p-3 pb-2 d-flex align-items-center justify-content-between">
+                <span class="badge badge-emerald rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1">
+                  <i class="fa-regular fa-calendar-week" aria-hidden="true"></i> آية الأسبوع
+                </span>
+                <span class="small text-app-muted tabular-nums" id="ayahWeekRef">—</span>
+              </div>
+              <div class="ayah-card-body flex-grow-1 px-4 py-3 text-center">
+                <div id="ayahWeekText" class="ayah-uthmani-text mb-3">...</div>
+                <div id="ayahWeekMeaning" class="ayah-meaning-text small text-app-muted"></div>
+              </div>
+              <div class="ayah-card-footer px-4 py-3 border-top">
+                <div class="d-flex align-items-center justify-content-between">
+                  <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-secondary px-3 d-inline-flex align-items-center gap-1" id="ayahWeekShareBtn">
+                      <i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span>شارك</span>
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary px-3 d-inline-flex align-items-center gap-1" id="ayahWeekReflectBtn">
+                      <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>تدبر</span>
+                    </button>
+                  </div>
+                  <span class="small text-app-muted">
+                    <i class="fa-solid fa-mosque me-1 text-app-primary" aria-hidden="true"></i>
+                    <span id="ayahWeekSurahName">—</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Daily Progress & 7-Day History Split Card -->
     <section id="history" class="container my-5 py-2">
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
@@ -478,6 +547,318 @@
       </div>
     </section>
 
+    <!-- Quran Index Grid -->
+    <section id="quran" class="container my-5 py-2">
+      <div class="text-center mb-5">
+        <h2 class="section-heading mb-1">
+          <i class="fa-solid fa-book-quran text-app-primary me-2" aria-hidden="true"></i>القرآن الكريم
+        </h2>
+        <p class="text-app-muted small mb-0">اختر سورة للقراءة والتفسير</p>
+      </div>
+
+      <!-- Filter Tabs & Sort -->
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div class="quran-filter-tabs d-flex gap-1" role="tablist">
+          <button class="quran-tab-btn active" data-filter="surah" role="tab" aria-selected="true">سورة</button>
+          <button class="quran-tab-btn" data-filter="juz" role="tab" aria-selected="false">جزء</button>
+          <button class="quran-tab-btn" data-filter="revelation" role="tab" aria-selected="false">ترتيب نزول الوحي</button>
+        </div>
+        <button class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 px-3" id="quranSortToggle">
+          <i class="fa-solid fa-arrow-up-wide-short" id="quranSortIcon" aria-hidden="true"></i>
+          <span id="quranSortLabel">ترتيب: تصاعدي</span>
+        </button>
+      </div>
+
+      <!-- Surah Grid -->
+      <div id="surahIndexGrid" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+        <!-- Rendered by app.js -->
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         الابتهالات والتواشيح
+         ═══════════════════════════════════════════════════════════ -->
+    <section id="ibtihalt" class="ibtihalt-section py-5 mt-2">
+      <div class="container">
+        <div class="text-center mb-5">
+          <h2 class="section-heading mb-1">
+            <i class="fa-solid fa-music text-app-gold me-2" aria-hidden="true"></i>الابتهالات والتواشيح
+          </h2>
+          <p class="text-app-muted small">روائع الابتهالات الدينية — الشيخ سيد النقشبندي وغيره</p>
+        </div>
+
+        <div class="row g-4" id="ibtihaltGrid">
+
+          <!-- Card 1 -->
+          <div class="col-12 col-md-6 col-lg-4">
+            <div class="ibtihalt-card app-card p-0 h-100 d-flex flex-column">
+              <div class="ibtihalt-card-header d-flex align-items-center gap-3 p-3 pb-2">
+                <div class="ibtihalt-icon-box"><i class="fa-solid fa-compact-disc"></i></div>
+                <div class="flex-grow-1 min-w-0">
+                  <h3 class="h6 fw-bold mb-0 text-truncate">مولاي — العفاسي</h3>
+                  <span class="small text-app-muted">تلاوة سورة الفاتحة</span>
+                </div>
+                <span class="badge badge-gold rounded-pill px-2 py-1 small flex-shrink-0">ابتهال</span>
+              </div>
+              <div class="flex-grow-1 px-3 py-2">
+                <p class="small text-app-muted mb-0 ibtihalt-desc">
+                  مولاي صلِّ وسلِّم دائماً أبداً — على حبيبك خير الخلق كلِّهم
+                </p>
+              </div>
+              <div class="ibtihalt-player p-3 pt-2 border-top">
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button"
+                          class="btn btn-sm btn-emerald ibtihalt-play-btn flex-shrink-0 touch-target rounded-circle"
+                          data-src="https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/1.mp3"
+                          aria-label="تشغيل">
+                    <i class="fa-solid fa-play"></i>
+                  </button>
+                  <div class="flex-grow-1">
+                    <div class="audio-progress-track ibtihalt-progress-track">
+                      <div class="audio-progress-fill ibtihalt-progress-fill" style="width:0%"></div>
+                    </div>
+                  </div>
+                  <span class="small text-app-muted tabular-nums ibtihalt-time">٠:٠٠</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2 -->
+          <div class="col-12 col-md-6 col-lg-4">
+            <div class="ibtihalt-card app-card p-0 h-100 d-flex flex-column">
+              <div class="ibtihalt-card-header d-flex align-items-center gap-3 p-3 pb-2">
+                <div class="ibtihalt-icon-box"><i class="fa-solid fa-compact-disc"></i></div>
+                <div class="flex-grow-1 min-w-0">
+                  <h3 class="h6 fw-bold mb-0 text-truncate">سورة الملك — العفاسي</h3>
+                  <span class="small text-app-muted">الشيخ مشاري راشد العفاسي</span>
+                </div>
+                <span class="badge badge-gold rounded-pill px-2 py-1 small flex-shrink-0">تلاوة</span>
+              </div>
+              <div class="flex-grow-1 px-3 py-2">
+                <p class="small text-app-muted mb-0 ibtihalt-desc">
+                  تَبَارَكَ الَّذِي بِيَدِهِ الْمُلْكُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ
+                </p>
+              </div>
+              <div class="ibtihalt-player p-3 pt-2 border-top">
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button"
+                          class="btn btn-sm btn-emerald ibtihalt-play-btn flex-shrink-0 touch-target rounded-circle"
+                          data-src="https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/67.mp3"
+                          aria-label="تشغيل سورة الملك">
+                    <i class="fa-solid fa-play"></i>
+                  </button>
+                  <div class="flex-grow-1">
+                    <div class="audio-progress-track ibtihalt-progress-track">
+                      <div class="audio-progress-fill ibtihalt-progress-fill" style="width:0%"></div>
+                    </div>
+                  </div>
+                  <span class="small text-app-muted tabular-nums ibtihalt-time">٠:٠٠</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="col-12 col-md-6 col-lg-4">
+            <div class="ibtihalt-card app-card p-0 h-100 d-flex flex-column">
+              <div class="ibtihalt-card-header d-flex align-items-center gap-3 p-3 pb-2">
+                <div class="ibtihalt-icon-box"><i class="fa-solid fa-compact-disc"></i></div>
+                <div class="flex-grow-1 min-w-0">
+                  <h3 class="h6 fw-bold mb-0 text-truncate">سورة يس — العفاسي</h3>
+                  <span class="small text-app-muted">الشيخ مشاري راشد العفاسي</span>
+                </div>
+                <span class="badge badge-gold rounded-pill px-2 py-1 small flex-shrink-0">تلاوة</span>
+              </div>
+              <div class="flex-grow-1 px-3 py-2">
+                <p class="small text-app-muted mb-0 ibtihalt-desc">
+                  إِنَّمَا أَمْرُهُ إِذَا أَرَادَ شَيْئًا أَن يَقُولَ لَهُ كُن فَيَكُونُ
+                </p>
+              </div>
+              <div class="ibtihalt-player p-3 pt-2 border-top">
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button"
+                          class="btn btn-sm btn-emerald ibtihalt-play-btn flex-shrink-0 touch-target rounded-circle"
+                          data-src="https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/36.mp3"
+                          aria-label="تشغيل سورة يس">
+                    <i class="fa-solid fa-play"></i>
+                  </button>
+                  <div class="flex-grow-1">
+                    <div class="audio-progress-track ibtihalt-progress-track">
+                      <div class="audio-progress-fill ibtihalt-progress-fill" style="width:0%"></div>
+                    </div>
+                  </div>
+                  <span class="small text-app-muted tabular-nums ibtihalt-time">٠:٠٠</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4 -->
+          <div class="col-12 col-md-6 col-lg-4">
+            <div class="ibtihalt-card app-card p-0 h-100 d-flex flex-column">
+              <div class="ibtihalt-card-header d-flex align-items-center gap-3 p-3 pb-2">
+                <div class="ibtihalt-icon-box"><i class="fa-solid fa-compact-disc"></i></div>
+                <div class="flex-grow-1 min-w-0">
+                  <h3 class="h6 fw-bold mb-0 text-truncate">سورة الرحمن — العجمي</h3>
+                  <span class="small text-app-muted">الشيخ أحمد بن علي العجمي</span>
+                </div>
+                <span class="badge badge-gold rounded-pill px-2 py-1 small flex-shrink-0">تلاوة</span>
+              </div>
+              <div class="flex-grow-1 px-3 py-2">
+                <p class="small text-app-muted mb-0 ibtihalt-desc">
+                  فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ
+                </p>
+              </div>
+              <div class="ibtihalt-player p-3 pt-2 border-top">
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button"
+                          class="btn btn-sm btn-emerald ibtihalt-play-btn flex-shrink-0 touch-target rounded-circle"
+                          data-src="https://cdn.islamic.network/quran/audio-surah/128/ar.ahmedajamy/55.mp3"
+                          aria-label="تشغيل سورة الرحمن">
+                    <i class="fa-solid fa-play"></i>
+                  </button>
+                  <div class="flex-grow-1">
+                    <div class="audio-progress-track ibtihalt-progress-track">
+                      <div class="audio-progress-fill ibtihalt-progress-fill" style="width:0%"></div>
+                    </div>
+                  </div>
+                  <span class="small text-app-muted tabular-nums ibtihalt-time">٠:٠٠</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 5 -->
+          <div class="col-12 col-md-6 col-lg-4">
+            <div class="ibtihalt-card app-card p-0 h-100 d-flex flex-column">
+              <div class="ibtihalt-card-header d-flex align-items-center gap-3 p-3 pb-2">
+                <div class="ibtihalt-icon-box"><i class="fa-solid fa-compact-disc"></i></div>
+                <div class="flex-grow-1 min-w-0">
+                  <h3 class="h6 fw-bold mb-0 text-truncate">سورة الواقعة — العفاسي</h3>
+                  <span class="small text-app-muted">الشيخ مشاري راشد العفاسي</span>
+                </div>
+                <span class="badge badge-gold rounded-pill px-2 py-1 small flex-shrink-0">تلاوة</span>
+              </div>
+              <div class="flex-grow-1 px-3 py-2">
+                <p class="small text-app-muted mb-0 ibtihalt-desc">
+                  إِذَا وَقَعَتِ الْوَاقِعَةُ — لَيْسَ لِوَقْعَتِهَا كَاذِبَةٌ
+                </p>
+              </div>
+              <div class="ibtihalt-player p-3 pt-2 border-top">
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button"
+                          class="btn btn-sm btn-emerald ibtihalt-play-btn flex-shrink-0 touch-target rounded-circle"
+                          data-src="https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/56.mp3"
+                          aria-label="تشغيل سورة الواقعة">
+                    <i class="fa-solid fa-play"></i>
+                  </button>
+                  <div class="flex-grow-1">
+                    <div class="audio-progress-track ibtihalt-progress-track">
+                      <div class="audio-progress-fill ibtihalt-progress-fill" style="width:0%"></div>
+                    </div>
+                  </div>
+                  <span class="small text-app-muted tabular-nums ibtihalt-time">٠:٠٠</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 6 -->
+          <div class="col-12 col-md-6 col-lg-4">
+            <div class="ibtihalt-card app-card p-0 h-100 d-flex flex-column">
+              <div class="ibtihalt-card-header d-flex align-items-center gap-3 p-3 pb-2">
+                <div class="ibtihalt-icon-box"><i class="fa-solid fa-compact-disc"></i></div>
+                <div class="flex-grow-1 min-w-0">
+                  <h3 class="h6 fw-bold mb-0 text-truncate">سورة الكهف — عبد الباسط</h3>
+                  <span class="small text-app-muted">الشيخ عبد الباسط عبد الصمد</span>
+                </div>
+                <span class="badge badge-gold rounded-pill px-2 py-1 small flex-shrink-0">تلاوة</span>
+              </div>
+              <div class="flex-grow-1 px-3 py-2">
+                <p class="small text-app-muted mb-0 ibtihalt-desc">
+                  وَقُلِ الْحَقُّ مِن رَّبِّكُمْ ۖ فَمَن شَاءَ فَلْيُؤْمِن وَمَن شَاءَ فَلْيَكْفُرْ
+                </p>
+              </div>
+              <div class="ibtihalt-player p-3 pt-2 border-top">
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button"
+                          class="btn btn-sm btn-emerald ibtihalt-play-btn flex-shrink-0 touch-target rounded-circle"
+                          data-src="https://cdn.islamic.network/quran/audio-surah/128/ar.abdulbasitmurattal/18.mp3"
+                          aria-label="تشغيل سورة الكهف">
+                    <i class="fa-solid fa-play"></i>
+                  </button>
+                  <div class="flex-grow-1">
+                    <div class="audio-progress-track ibtihalt-progress-track">
+                      <div class="audio-progress-fill ibtihalt-progress-fill" style="width:0%"></div>
+                    </div>
+                  </div>
+                  <span class="small text-app-muted tabular-nums ibtihalt-time">٠:٠٠</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /#ibtihaltGrid -->
+
+        <!-- Shared hidden audio element for ibtihalt section -->
+        <audio id="ibtihaltAudioEl" preload="none" class="d-none"></audio>
+
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         الدعاء وأسماء الله الحسنى
+         ═══════════════════════════════════════════════════════════ -->
+    <section id="dua" class="dua-section py-5 mt-2">
+      <div class="container">
+
+        <!-- Section Header -->
+        <div class="text-center mb-5">
+          <h2 class="section-heading mb-1">
+            <i class="fa-solid fa-hands-praying text-app-primary me-2" aria-hidden="true"></i>الدعاء وأسماء الله الحسنى
+          </h2>
+          <p class="dua-quran-verse ayah-uthmani-text mb-1" style="font-size:1.3rem;">
+            ﴿ وَلِلَّهِ الْأَسْمَاءُ الْحُسْنَىٰ فَادْعُوهُ بِهَا ﴾
+          </p>
+          <p class="text-app-muted small">الأعراف: ١٨٠</p>
+        </div>
+
+        <!-- ── أسماء الله الحسنى ── -->
+        <div class="mb-5">
+          <h3 class="h5 fw-bold mb-4 d-flex align-items-center gap-2">
+            <span class="dua-section-icon"><i class="fa-solid fa-star text-app-gold"></i></span>
+            أسماء الله الحسنى الـ ٩٩
+          </h3>
+          <div id="asmaaGrid" class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 g-2">
+            <!-- Rendered by app.js -->
+          </div>
+        </div>
+
+        <!-- ── الأدعية المختارة ── -->
+        <div>
+          <h3 class="h5 fw-bold mb-4 d-flex align-items-center gap-2">
+            <span class="dua-section-icon"><i class="fa-solid fa-hands-praying text-app-primary"></i></span>
+            أدعية مختارة
+          </h3>
+
+          <!-- Category tabs -->
+          <div class="dua-category-tabs d-flex flex-wrap gap-2 mb-4" role="tablist">
+            <button class="dua-cat-btn active" data-cat="all" role="tab">الكل</button>
+            <button class="dua-cat-btn" data-cat="quran" role="tab">قرآنية</button>
+            <button class="dua-cat-btn" data-cat="nabawi" role="tab">نبوية</button>
+            <button class="dua-cat-btn" data-cat="morning" role="tab">الصباح والمساء</button>
+            <button class="dua-cat-btn" data-cat="distress" role="tab">الكرب والفرج</button>
+          </div>
+
+          <div id="duaCardsGrid" class="row g-3">
+            <!-- Rendered by app.js -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
     <!-- Settings & Location Band -->
     <section id="settings" class="bg-body-tertiary border-top py-5 mt-5">
       <div class="container">
@@ -546,10 +927,10 @@
                 <div class="d-flex flex-wrap gap-2">
                   <input type="radio" class="btn-check" name="globalAudioMode" id="audioModeFull" value="full">
                   <label class="btn btn-outline-emerald flex-grow-1" for="audioModeFull">أذان كامل</label>
-                  
+
                   <input type="radio" class="btn-check" name="globalAudioMode" id="audioModeShort" value="short">
                   <label class="btn btn-outline-emerald flex-grow-1" for="audioModeShort">تكبيرة قصيرة</label>
-                  
+
                   <input type="radio" class="btn-check" name="globalAudioMode" id="audioModeMute" value="mute">
                   <label class="btn btn-outline-emerald flex-grow-1" for="audioModeMute">صامت</label>
                 </div>
@@ -756,6 +1137,30 @@
             <input type="search" id="citySearchInput" class="form-control" placeholder="ابحث عن مدينة أو دولة..." aria-label="بحث عن مدينة" />
           </div>
           <div id="cityModalList" class="d-grid gap-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reflection Modal -->
+  <div class="modal fade" id="reflectionModal" tabindex="-1" aria-labelledby="reflectionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content app-card border-0">
+        <div class="modal-header border-bottom">
+          <h3 class="modal-title h5 fw-bold" id="reflectionModalLabel">
+            <i class="fa-solid fa-pen-to-square me-2 text-app-gold" aria-hidden="true"></i>تدبر الآية
+          </h3>
+          <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-app-muted small mb-2" id="reflectionAyahRef">—</p>
+          <div id="reflectionAyahDisplay" class="ayah-uthmani-text small mb-3 text-center p-2 bg-app-surface-subtle rounded"></div>
+          <label for="reflectionTextarea" class="form-label fw-semibold">ملاحظاتك وتدبراتك:</label>
+          <textarea id="reflectionTextarea" class="form-control" rows="4" placeholder="اكتب ما تدبرته في هذه الآية..."></textarea>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إغلاق</button>
+          <button type="button" class="btn btn-emerald px-4" id="saveReflectionBtn">حفظ التدبر</button>
         </div>
       </div>
     </div>
